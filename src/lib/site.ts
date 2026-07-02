@@ -14,7 +14,7 @@
  * ------------------------------------------------------------------------- */
 export const WHATSAPP_NUMBER =
   process.env.NEXT_PUBLIC_WHATSAPP_NUMBER?.replace(/[^0-9]/g, "") ||
-  "60123456789"; // TODO(client): real MATNESS WhatsApp number
+  "60174228099"; // MATNESS WhatsApp — +60 17-422 8099 (from official catalogue)
 
 /** Default message pre-filled when a visitor opens WhatsApp. */
 export const WHATSAPP_DEFAULT_MESSAGE =
@@ -31,13 +31,20 @@ export function whatsappLink(message: string = WHATSAPP_DEFAULT_MESSAGE) {
 export const site = {
   name: "MATNESS",
   legalName: "MATNESS",
-  tagline: "Bespoke Dual-Layer Leather Car Mats",
+  tagline: "Luxurious Inside Out",
+  productLine: "Bespoke Dual-Layer Leather Car Mats",
   domain: "matness.co",
   url: process.env.NEXT_PUBLIC_SITE_URL || "https://matness.co",
   description:
-    "Hand-crafted, custom-fit dual-layer leather car mats engineered for the world's finest automobiles. Laser-measured to your vehicle, hand-stitched to order. Malaysia & Singapore.",
+    "Hand-crafted, custom-fit dual-layer leather car mats engineered for the world's finest automobiles. Laser-measured to your vehicle, hand-stitched to order. Delivered worldwide.",
   regions: ["Malaysia", "Singapore"],
-  email: "", // add when available
+  /* Real contact details from the official MATNESS catalogue. */
+  email: "info@matnessmy.com",
+  phoneDisplay: "+60 17-422 8099",
+  socials: {
+    instagram: { handle: "@matness_carmat", url: "https://instagram.com/matness_carmat" },
+    facebook: { handle: "MATnesS.carmat", url: "https://facebook.com/MATnesS.carmat" },
+  },
   metaTitle: "MATNESS — Bespoke Leather Car Mats for Luxury Vehicles",
   metaDescription:
     "Custom-fit dual-layer leather car mats, laser-measured to your exact vehicle and hand-stitched to order. ISO 9001 & OEKO-TEX certified. Get a quote on WhatsApp.",
@@ -45,16 +52,65 @@ export const site = {
 
 /* --- Hero ---------------------------------------------------------------- */
 export const hero = {
-  eyebrow: "Bespoke · Laser-Measured · Hand-Stitched",
-  headline: "Floor Mats Worthy of the Car You Drive",
+  // Brand line demoted to the eyebrow so the H1 can do the selling.
+  eyebrow: "Redefining Automotive Luxury",
+  // Product-led headline: names the product + the dream outcome + ad keyword
+  // scent ("leather car mats") so a Google-Ads skimmer passes the 5-second test.
+  // Split so the closing phrase carries the gold accent.
+  headlineBefore: "Bespoke Leather Car Mats,",
+  headlineAccent: "Cut to Your Exact Car",
+  headlineAfter: "",
   // One-line dream outcome — what they actually get.
   promise:
     "The first thing you see when the door opens. The last detail your car was missing.",
-  sub: "Bespoke dual-layer leather mats — laser-measured to your exact make, model and year, then hand-stitched to order. The fit is flawless. The feel is first-class.",
+  sub: "Dual-layer leather mats, laser-measured to your exact make, model and year, then hand-stitched to order. Flawless fit. First-class feel. Free quote on WhatsApp in minutes — no deposit.",
   primaryCta: "Get My Free Quote on WhatsApp",
-  secondaryCta: "See the Craftsmanship",
+  secondaryCta: "See the colour range",
   quoteMessage:
     "Hi MATNESS! I'd like a quote for custom leather mats. My vehicle is: ",
+} as const;
+
+/* --- Three-feature bar (dark strip directly under the light hero) ---------
+ *  Mirrors the official MATNESS comp: Premium Quality · Precision · Comfort.
+ * ------------------------------------------------------------------------- */
+export const heroFeatures = [
+  {
+    title: "Premium Quality",
+    desc: "Full-grain Nappa and top-grain leather selected for lasting luxury.",
+  },
+  {
+    title: "Precision Craftsmanship",
+    desc: "Laser-measured and hand-stitched — meticulous attention to every detail.",
+  },
+  {
+    title: "Enhanced Comfort",
+    desc: "A cushioned, multi-layer build thoughtfully designed to elevate every journey.",
+  },
+] as const;
+
+/* --- Founder (Jessie Kang) — the human anchor of the brand ----------------
+ *  Portraits + signature pulled from the official brand shoot.
+ * ------------------------------------------------------------------------- */
+export const founder = {
+  eyebrow: "Meet the Founder",
+  name: "Jessie Kang",
+  role: "Founder of MATNESS",
+  bio: "Driven by a passion for craftsmanship and automotive excellence, Jessie founded MATNESS to create premium custom-made leather car mats that elevate every driving experience.",
+  quote:
+    "Luxury is found in the details. Every material, every stitch, and every finish matters.",
+  portrait: "/founder/founder-portrait.jpg",
+  portraitAlt: "Jessie Kang, founder of MATNESS",
+  heroImage: "/founder/founder-swatches-face.jpg",
+  heroImageAlt:
+    "Jessie Kang holding a fan of MATNESS leather colour swatches beside her face",
+  accentImage: "/founder/founder-chin.jpg",
+  accentImageAlt: "Jessie Kang holding the full MATNESS leather colour range",
+  trustPoints: [
+    { label: "Tailored to Perfection", detail: "Custom fit for your vehicle." },
+    { label: "Wide Range of Colours", detail: "Seven signature leathers, plus any custom shade." },
+    { label: "Safe & Sustainable", detail: "OEKO-TEX® certified materials." },
+    { label: "Warranty Protection", detail: "Quality you can trust." },
+  ],
 } as const;
 
 /* --- Trust bar (above the fold, fast credibility) ------------------------ */
@@ -63,7 +119,7 @@ export const trustPoints = [
   "ISO 9001:2015 certified",
   "OEKO-TEX® certified leather",
   "Hand-stitched, made to order",
-  "Ships across Malaysia & Singapore",
+  "Ships worldwide, made to order",
 ] as const;
 
 /* --- Hard proof stats (all verifiable / truthful) ------------------------ */
@@ -134,62 +190,143 @@ export const layers = [
  * ------------------------------------------------------------------------- */
 export const showcaseStyles = [
   {
-    name: "Classic Black",
-    tone: "Timeless Black",
-    hex: "#2b2b2b",
-    desc: "Deep, understated black that disappears into any cabin — the quiet upgrade.",
-    image: "/classic-black-1.jpg",
-    image2: "/classic-black-2.jpg",
-  },
-  {
     name: "Bordeaux Red",
     tone: "Dark Bordeaux",
     hex: "#5c0700",
     desc: "A deep, wine-dark red with a genuine sense of occasion.",
-    image: "/bordeaux-red-1.jpg",
-    image2: "/bordeaux-red-2.jpg",
+    image: "/product/bordeaux.jpg",
+  },
+  {
+    name: "Classic Black",
+    tone: "Timeless Black",
+    hex: "#2b2b2b",
+    desc: "Deep, understated black that disappears into any cabin — the quiet upgrade.",
+    image: "/product/classic-black.jpg",
   },
   {
     name: "Magma Red",
-    tone: "Burgundy Wine",
-    hex: "#561029",
-    desc: "Deep, luxurious burgundy with subtle purple undertones.",
-    image: "/magma-red-1.jpg",
-    image2: "/magma-red-2.jpg",
+    tone: "Signature Red",
+    hex: "#c0182a",
+    desc: "Bold, confident red for an interior that loves to be noticed.",
+    image: "/product/magma-red.jpg",
   },
   {
     name: "Ruby Red",
-    tone: "Signature Red",
-    hex: "#dc2626",
-    desc: "Bold, confident red for an interior that loves to be noticed.",
-    image: "/ruby-red-1.jpg",
-    image2: "/ruby-red-2.jpg",
+    tone: "Burgundy Wine",
+    hex: "#7a1020",
+    desc: "Rich, jewel-deep red with subtle warmth — quietly dramatic.",
+    image: "/product/bordeaux-alt.jpg",
   },
   {
     name: "Mocca Brown",
     tone: "Rich Espresso",
     hex: "#583400",
     desc: "Warm, sophisticated brown with rich amber undertones.",
-    image: "/mocca-brown-1.jpg",
-    image2: "/mocca-brown-2.jpg",
+    image: "/product/mocca-brown.jpg",
   },
   {
     name: "Canyon Tan",
-    tone: "Sunset Gold",
+    tone: "Cognac Tan",
     hex: "#a96800",
-    desc: "Vibrant warm gold with copper undertones.",
-    image: "/canyon-tan-1.jpg",
-    image2: "/canyon-tan-2.jpg",
+    desc: "Vibrant warm cognac with copper undertones.",
+    image: "/product/canyon-tan.jpg",
   },
   {
     name: "Silk Beige",
     tone: "Warm Beige",
     hex: "#d4a574",
     desc: "Soft, warm beige for the lightest luxury interiors.",
-    image: "/silk-beige-1.jpg",
-    image2: "/silk-beige-2.jpg",
+    image: "/product/silk-beige.jpg",
   },
 ] as const;
+
+/* --- Scroll-scrubbed product film (Higgsfield / Seedance 2.0) -------------
+ *  A pinned, scroll-driven canvas animation. Frames are extracted from the
+ *  product video (see scripts/extract-frames note) into /public/story.
+ *  Swap in the real render by re-running the extraction over the Seedance MP4
+ *  and updating `frameCount` if it changes.
+ * ------------------------------------------------------------------------- */
+export const story = {
+  frameCount: 36,
+  framePath: (i: number) => `/story/frame-${String(i).padStart(3, "0")}.jpg`,
+  poster: "/story/frame-001.jpg",
+  eyebrow: "The MATNESS Film",
+  // Copy "chapters" cross-fade over the animation as you scroll.
+  // start/end are scroll-progress thresholds (0 = top of track, 1 = bottom).
+  chapters: [
+    {
+      start: 0.0,
+      end: 0.34,
+      kicker: "Engineered to be seen",
+      title: "A dual-layer build",
+      text: "Full-grain leather over a plush, sculpted base — depth and quiet you can feel the moment you step in.",
+    },
+    {
+      start: 0.34,
+      end: 0.67,
+      kicker: "Precision, not approximation",
+      title: "Laser-measured to fit",
+      text: "Cut to your exact make, model and year. Edge-to-edge coverage with no gaps, no trimming, no compromise.",
+    },
+    {
+      start: 0.67,
+      end: 1.0,
+      kicker: "Made to order",
+      title: "Hand-stitched, then yours",
+      text: "Finished by hand and delivered in 5–7 days. Dropped in, in minutes — the last detail your car was missing.",
+    },
+  ],
+} as const;
+
+/* --- Full-cabin coverage gallery (real overhead installation shots) -------
+ *  Top-down photos showing edge-to-edge front + rear coverage in 3 finishes.
+ * ------------------------------------------------------------------------- */
+export const cabinCoverage = {
+  eyebrow: "Edge-to-Edge Coverage",
+  title: "Total Cabin Coverage",
+  sub: "Front, rear and every contour in between. Each MATNESS set wraps the entire footwell — including the transmission tunnel and dead pedal — so nothing of your cabin floor is left exposed.",
+  feature: {
+    image: "/cabin/cabin-01.jpg",
+    alt: "Overhead view of a full MATNESS mat set in ruby red covering the entire cabin floor",
+  },
+  gallery: [
+    { image: "/cabin/cabin-04.jpg", alt: "Full-cabin MATNESS mats in canyon tan, overhead view" },
+    { image: "/cabin/cabin-06.jpg", alt: "Full-cabin MATNESS mats in silk beige, overhead view" },
+    { image: "/cabin/cabin-03.jpg", alt: "MATNESS mats covering front and rear footwells edge to edge, overhead view" },
+    { image: "/cabin/cabin-07.jpg", alt: "MATNESS mats with raised containment edges around the transmission tunnel, overhead view" },
+  ],
+  points: [
+    "Wraps the transmission tunnel & dead-pedal area",
+    "Raised lips contain spills, grit and water",
+    "Matched front + rear sets for a finished cabin",
+  ],
+} as const;
+
+/* --- Signature Series lookbook (designed catalogue spreads) ---------------
+ *  The brand's own per-vehicle catalogue pages + craft explainers, shown as
+ *  a lookbook. These are finished layouts with baked-in art direction.
+ * ------------------------------------------------------------------------- */
+export const lookbook = {
+  eyebrow: "The Signature Series",
+  title: "Fitted to the World's Finest Cars",
+  sub: "A look through the MATNESS catalogue — bespoke sets photographed in the cars they were measured for, plus the engineering that sets them apart.",
+  signature: [
+    { image: "/catalogue/signature-rolls-ruby.jpg", car: "Rolls-Royce Cullinan", colour: "Ruby Red" },
+    { image: "/catalogue/signature-mercedes-mocca.jpg", car: "Mercedes-Benz E-Class", colour: "Mocca Brown" },
+    { image: "/catalogue/signature-bmw7-tan.jpg", car: "BMW 7 Series", colour: "Canyon Tan" },
+    { image: "/catalogue/signature-porsche-black.jpg", car: "Porsche Cayenne", colour: "Classic Black" },
+    { image: "/catalogue/signature-bmw5-magma.jpg", car: "BMW 5 Series", colour: "Magma Red" },
+    { image: "/catalogue/signature-tesla-snow.jpg", car: "Tesla Model 3", colour: "Snow White" },
+    { image: "/catalogue/rolls-hermes-lifestyle.jpg", car: "Rolls-Royce Cullinan", colour: "Hermès Orange" },
+  ],
+  craft: [
+    { image: "/catalogue/why-matness.jpg", label: "Why MATNESS — the detachable dual-layer system" },
+    { image: "/catalogue/multilayer-material.jpg", label: "Multilayer material & international test reports" },
+    { image: "/catalogue/product-highlights.jpg", label: "Product highlights — ten engineered details" },
+    { image: "/catalogue/leather-selection.jpg", label: "Nappa & Luxe leather selection guide" },
+    { image: "/catalogue/trunk-series.jpg", label: "Trunk Mat Series — imported top-grain leather" },
+  ],
+} as const;
 
 /* --- Customisation options ----------------------------------------------- */
 export const customisation = [
@@ -215,7 +352,7 @@ export const valueProps = [
   },
   {
     title: "Hand-Made to Order in 5–7 Days",
-    desc: "Hand-stitched to your spec and delivered across Malaysia & Singapore, typically within 5–7 working days. Then fitted in minutes, no tools.",
+    desc: "Hand-stitched to your spec and shipped worldwide, then fitted in minutes — no tools. Malaysia & Singapore usually arrive in 5–7 working days.",
   },
 ] as const;
 
@@ -286,22 +423,32 @@ export const offer = {
     },
   ],
   cta: "Get My Personalised Quote",
-  // Tasteful, truthful scarcity for a hand-made-to-order atelier.
-  // TODO(client): confirm this reflects real capacity before running ads.
-  scarcity:
-    "Because every set is hand-made to order, we take on a limited number of new commissions each week to protect our finish and lead times.",
+  // Free, truthful value-add — MATNESS already colour-matches with leather
+  // swatches (see the founder shoot). Reframes the first step as a low-risk yes.
+  bonus: {
+    label: "Plus a free personal colour-match",
+    detail:
+      "Send your vehicle and we'll help you choose the perfect leather and stitching for your exact cabin — no obligation, no deposit.",
+  },
+  // Honest urgency from the REAL made-to-order lead time (no invented scarcity).
+  urgency:
+    "Every set is hand-made to order in 5–7 working days. Start today and we'll begin your fitment right away — ahead of festive-season demand.",
 } as const;
 
 /* --- Risk reversal / guarantee (built from the real warranty terms) ------ */
 export const guarantee = {
-  eyebrow: "Order With Zero Risk",
+  eyebrow: "Our Promise to You",
   title: "The Perfect-Fit Promise",
-  body: "We laser-measure to your exact vehicle, so your set is guaranteed to fit. Every commission is covered against manufacturing defects, and if anything about the fitment isn't right, tell us within 48 hours of delivery and we'll make it right — remake or repair. Because each set is custom-made to your spec, that's how we stand behind the craft.",
+  body: "We laser-measure to your exact make, model and year — so if your set doesn't fit your vehicle, we remake it free. Every commission is also covered against manufacturing defects. If anything isn't right, tell us within 7 days of delivery and we'll remake or repair it, on us. Because each set is custom-made to your spec, that's how we stand behind the craft.",
   points: [
-    "Guaranteed precise fit — laser-measured to your make, model & year",
+    "Doesn't fit your car? We remake it — free.",
     "Covered against manufacturing defects",
-    "48-hour fitment check — not right, we make it right",
+    "7-day fitment check — not right, we make it right",
   ],
+  // TODO(client): confirm the fitment window (set to 7 days) and add any
+  // formal craftsmanship warranty period (e.g. stitching/leather) if offered.
+  signature: "Jessie Kang",
+  signatureRole: "Founder, MATNESS",
 } as const;
 
 /* --- Social proof — testimonials -----------------------------------------
@@ -312,6 +459,15 @@ export const guarantee = {
  *  running ads — publishing fabricated reviews is misleading and, in many
  *  markets, unlawful. Same applies to `testimonialRating` below.
  * ------------------------------------------------------------------------- */
+/**
+ * ⚠️ Set to `true` ONLY after replacing the placeholder entries below with real,
+ * permissioned customer reviews. Publishing fabricated reviews destroys trust
+ * with discerning buyers and risks Google Ads suspension + MY CPA 1999 / SG
+ * CPFTA breaches, so the Testimonials section is hidden from the live page until
+ * then. (Audit P0 — do not flip without genuine, verifiable testimonials.)
+ */
+export const showTestimonials = false;
+
 export const testimonials = [
   {
     quote:
@@ -333,7 +489,7 @@ export const testimonials = [
 /** ⚠️ PLACEHOLDER rating — replace with a real, verifiable figure or remove. */
 export const testimonialRating = {
   stars: 5,
-  label: "Loved by drivers across Malaysia & Singapore",
+  label: "Loved by drivers worldwide",
 } as const;
 
 /* --- Certifications ------------------------------------------------------ */
@@ -387,6 +543,12 @@ export const brands = [
 /* --- FAQ (verbatim from matness.co, lightly tightened) ------------------- */
 export const faqs = [
   {
+    q: "How much does a MATNESS set cost?",
+    // TODO(client): add a real starting price / range to cut "blind bounce",
+    // e.g. "Sets typically start from RM___ and depend on…". Keep it truthful.
+    a: "Pricing depends on your vehicle, the leather edition you choose and any custom detailing — stitching, pattern or embroidery. Because every set is bespoke, we give you an exact, no-obligation quote on WhatsApp in minutes. There's no deposit to get a price.",
+  },
+  {
     q: "Are the mats custom-made for my car?",
     a: "Yes. Every MATNESS set is laser-measured and cut to your exact make, model and year for precise, edge-to-edge fitment — never a universal one-size mat.",
   },
@@ -412,7 +574,7 @@ export const faqs = [
   },
   {
     q: "Where do you deliver?",
-    a: "We deliver across Malaysia and Singapore, usually within 5–7 working days. International orders are available by inquiry on WhatsApp.",
+    a: "We ship worldwide. Malaysia & Singapore orders usually arrive within 5–7 working days; international takes a little longer. Message us on WhatsApp and we'll confirm timing and shipping for your country.",
   },
   {
     q: "How do I install and clean them?",

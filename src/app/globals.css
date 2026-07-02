@@ -38,6 +38,40 @@
     --radius: 0.75rem;
   }
 
+  /* ------------------------------------------------------------------------
+   *  Light "atelier" theme — warm cream + ink, used for the founder-led hero
+   *  and the Meet-the-Founder section (per the official MATNESS comps).
+   *  Re-declares the same tokens so every existing utility flips automatically.
+   * --------------------------------------------------------------------- */
+  .theme-light {
+    --background: 34 30% 93%;
+    --foreground: 28 26% 12%;
+
+    --card: 36 32% 97%;
+    --card-foreground: 28 26% 12%;
+
+    /* Deeper gold so the accent keeps >=4.5:1 contrast on a light ground */
+    --primary: 34 60% 35%;
+    --primary-foreground: 36 40% 97%;
+    --primary-glow: 40 70% 70%;
+
+    --secondary: 34 22% 86%;
+    --secondary-foreground: 28 26% 12%;
+
+    --muted: 34 20% 88%;
+    --muted-foreground: 28 14% 33%;
+
+    --accent: 34 60% 35%;
+    --accent-foreground: 36 40% 97%;
+
+    --border: 30 18% 80%;
+    --input: 30 18% 80%;
+    --ring: 34 60% 35%;
+
+    color: hsl(var(--foreground));
+    background-color: hsl(var(--background));
+  }
+
   * {
     @apply border-border;
   }
@@ -46,6 +80,9 @@
     scroll-behavior: smooth;
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
+    /* Anchored sections clear the fixed header; avoid layout shift on modal-open */
+    scroll-padding-top: 5.5rem;
+    scrollbar-gutter: stable;
   }
 
   body {
@@ -188,6 +225,44 @@
   .section-y {
     @apply py-24 sm:py-32 lg:py-40;
   }
+
+  /* --- Light "atelier" helpers ------------------------------------------ */
+
+  /* Warm cream ground with a soft champagne wash — the founder sections */
+  .surface-cream {
+    background-color: hsl(34 30% 93%);
+    background-image:
+      radial-gradient(110% 80% at 12% 0%, hsl(40 45% 88% / 0.9), transparent 55%),
+      radial-gradient(90% 70% at 100% 8%, hsl(36 40% 84% / 0.7), transparent 60%);
+  }
+
+  /* On a light ground the champagne gradient washes out — use deeper gold.
+     Every stop kept dark enough to clear 3:1 on cream for large headline text. */
+  .theme-light .text-gold {
+    background-image: linear-gradient(
+      135deg,
+      hsl(36 64% 41%) 0%,
+      hsl(32 72% 35%) 45%,
+      hsl(38 66% 40%) 100%
+    );
+  }
+
+  /* The gold gradient fill is bright in both themes, so the money button needs
+     dark ink text on light grounds (light theme flips --primary-foreground to
+     near-white, which would be unreadable on the champagne fill). */
+  .theme-light .btn-gold {
+    color: hsl(28 35% 12%);
+  }
+
+  /* Secondary CTA for light grounds — ink outline */
+  .btn-ink {
+    @apply inline-flex items-center justify-center gap-2.5 rounded-full border
+      border-foreground/20 bg-transparent px-8 py-4 text-[0.95rem] font-semibold
+      text-foreground transition-all duration-300
+      hover:border-foreground/50 hover:bg-foreground/[0.04]
+      focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2
+      focus-visible:outline-primary;
+  }
 }
 
 /* Respect reduced-motion preferences */
@@ -197,7 +272,9 @@
   *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+    animation-delay: 0ms !important;
     transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
     scroll-behavior: auto !important;
   }
 }

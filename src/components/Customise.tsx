@@ -15,8 +15,8 @@ export default function Customise() {
         <Reveal>
           <div className="relative mx-auto aspect-[3/4] w-full max-w-md overflow-hidden rounded-2xl border border-white/[0.06] shadow-luxe">
             <Image
-              src="/canyon-tan-2.jpg"
-              alt="Custom MATNESS leather mats with quilted stitching and embroidered emblem"
+              src="/product/canyon-tan.jpg"
+              alt="Custom MATNESS canyon-tan leather mats showing dual-layer stitching and the gold emblem"
               fill
               sizes="(min-width: 1024px) 40vw, 90vw"
               className="object-cover"

@@ -43,9 +43,24 @@ export default function Offer() {
         </div>
       </Reveal>
 
-      <Reveal delay={120} className="mx-auto mt-12 max-w-2xl text-center">
-        <p className="text-sm italic leading-relaxed text-muted-foreground">
-          {offer.scarcity}
+      {/* Free value-add — reframes the first step as a low-risk yes */}
+      <Reveal delay={80} className="mx-auto mt-6 max-w-2xl">
+        <div className="flex items-center gap-3.5 rounded-2xl border border-primary/30 bg-gradient-radial-gold p-5 text-left">
+          <Check />
+          <div>
+            <p className="font-semibold leading-snug text-foreground">
+              {offer.bonus.label}
+            </p>
+            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+              {offer.bonus.detail}
+            </p>
+          </div>
+        </div>
+      </Reveal>
+
+      <Reveal delay={120} className="mx-auto mt-10 max-w-2xl text-center">
+        <p className="text-sm leading-relaxed text-foreground/80">
+          {offer.urgency}
         </p>
         <div className="mt-7 flex justify-center">
           <WhatsAppButton
@@ -56,7 +71,7 @@ export default function Offer() {
             {offer.cta}
           </WhatsAppButton>
         </div>
-        <p className="mt-4 text-xs uppercase tracking-[0.2em] text-muted-foreground/70">
+        <p className="mt-4 text-xs uppercase tracking-[0.2em] text-muted-foreground">
           Free quote · No deposit · Reply in minutes
         </p>
       </Reveal>

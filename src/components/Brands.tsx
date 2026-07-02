@@ -1,9 +1,9 @@
-/* eslint-disable @next/next/no-img-element */
+import Image from "next/image";
 import { brands } from "@/lib/site";
 import SectionHeading from "./SectionHeading";
 
 // Display name -> logo filename. Mirrors the slugify used when the logos were
-// pulled from filippofilip95/car-logos-dataset into /public/brand-logos.
+// pulled into /public/brand-logos.
 const logoSrc = (brand: string) =>
   `/brand-logos/${brand
     .toLowerCase()
@@ -22,6 +22,9 @@ function MarqueeRow({
   const row = [...items, ...items];
   return (
     <div
+      // content-visibility lets the browser skip rendering/animation work for
+      // this row while it's off-screen — no client JS needed.
+      style={{ contentVisibility: "auto", containIntrinsicSize: "0 76px" }}
       className={`flex w-max animate-marquee items-center hover:[animation-play-state:paused] ${
         reverse ? "[animation-direction:reverse]" : ""
       }`}
@@ -31,13 +34,17 @@ function MarqueeRow({
           key={`${brand}-${i}`}
           className="mx-2.5 flex h-16 w-36 shrink-0 items-center justify-center rounded-xl bg-[#faf8f3] px-5 shadow-[0_10px_30px_-14px_rgba(0,0,0,0.7)] ring-1 ring-black/5 transition duration-500 hover:-translate-y-0.5 hover:bg-white sm:mx-3.5 sm:h-[4.75rem] sm:w-44"
         >
-          <img
-            src={logoSrc(brand)}
-            alt={`${brand} logo`}
-            loading="lazy"
-            decoding="async"
-            className="max-h-9 w-auto max-w-full object-contain opacity-90 transition duration-500 hover:opacity-100"
-          />
+          <span className="relative h-9 w-full">
+            <Image
+              src={logoSrc(brand)}
+              alt={i < items.length ? `${brand} logo` : ""}
+              aria-hidden={i >= items.length}
+              fill
+              sizes="160px"
+              loading="lazy"
+              className="object-contain opacity-90 transition duration-500 hover:opacity-100"
+            />
+          </span>
         </span>
       ))}
     </div>

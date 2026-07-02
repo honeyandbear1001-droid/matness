@@ -15,7 +15,11 @@ export default function FAQ() {
       <div className="mx-auto mt-12 max-w-3xl space-y-3">
         {faqs.map((faq, i) => (
           <Reveal key={faq.q} delay={Math.min(i * 50, 300)}>
-            <details className="group card-surface overflow-hidden [&_summary]:list-none">
+            {/* Open the price question by default — the top objection */}
+            <details
+              open={i === 0}
+              className="group card-surface overflow-hidden [&_summary]:list-none"
+            >
               <summary className="flex cursor-pointer items-center justify-between gap-4 p-5 font-medium">
                 <span>{faq.q}</span>
                 <svg

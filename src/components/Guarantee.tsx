@@ -66,6 +66,16 @@ export default function Guarantee() {
               </li>
             ))}
           </ul>
+
+          {/* Signed by the founder — personal accountability behind the promise */}
+          <div className="mx-auto mt-8 max-w-2xl border-t border-border pt-6 text-center">
+            <p className="font-serif text-2xl italic text-primary">
+              {guarantee.signature}
+            </p>
+            <p className="mt-1 text-xs uppercase tracking-[0.2em] text-muted-foreground">
+              {guarantee.signatureRole}
+            </p>
+          </div>
         </div>
       </Reveal>
     </section>
