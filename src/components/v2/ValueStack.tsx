@@ -139,13 +139,11 @@ export default function ValueStack() {
         <div className="mt-12 max-w-3xl" style={reveal(offer.includes.length + 1)}>
           <span className="mb-4 block h-px w-12" style={{ background: DATUM }} aria-hidden="true" />
           <p className="text-base leading-relaxed sm:text-lg" style={{ color: SUB }}>
-            Weigh it honestly:{" "}
             <span style={{ color: TEXT }}>
-              a MATNESS commission costs less than re-trimming a single footwell
-            </span>
-            , and it outlasts the bargain mats most owners bin and re-buy season after season.
-            Set against the cabin of the car it rides in every day, it is the one surface you
-            actually touch on every drive.
+              A MATNESS bespoke set costs less than restoring a single footwell.
+            </span>{" "}
+            Yet it protects every journey for years to come. It&apos;s one of the few surfaces you
+            see, touch and use every single day.
           </p>
         </div>
 
@@ -165,7 +163,7 @@ export default function ValueStack() {
                 className="inline-block rounded-full px-3 py-1 text-[0.6rem] uppercase tracking-[0.24em]"
                 style={{ ...mono, background: BG2, color: BRASS, border: `1px solid ${BRASS}40` }}
               >
-                Included free · No deposit
+                Complimentary · No Deposit Required
               </span>
               <h3
                 className="mt-4 text-2xl leading-tight sm:text-3xl"

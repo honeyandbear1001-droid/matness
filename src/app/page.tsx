@@ -5,13 +5,16 @@ import { site, WHATSAPP_NUMBER } from "@/lib/site";
 import { SwatchProvider } from "@/components/v2/SwatchProvider";
 import CinematicBackdrop from "@/components/v2/CinematicBackdrop";
 import V2Hero from "@/components/v2/Hero";
+import HeroSlider from "@/components/v2/HeroSlider";
 import ProblemSection from "@/components/v2/ProblemSection";
 import LayerStack from "@/components/v2/LayerStack";
+import ComparisonTable from "@/components/v2/ComparisonTable";
 import ProConfigurator from "@/components/v2/ProConfigurator";
 import ValueStack from "@/components/v2/ValueStack";
 import GuaranteeSeal from "@/components/v2/GuaranteeSeal";
 import SignatureLookbook from "@/components/v2/SignatureLookbook";
 import ProcessStrip from "@/components/v2/ProcessStrip";
+import InstallSteps from "@/components/v2/InstallSteps";
 import Showcase from "@/components/v2/Showcase";
 import FounderTrust from "@/components/v2/FounderTrust";
 import FaqAccordion from "@/components/v2/FaqAccordion";
@@ -87,6 +90,7 @@ export default function Home() {
         </header>
 
         <main className="relative">
+          <HeroSlider />
           <V2Hero />
           <div className="border-y" style={{ background: "rgba(20,16,9,0.55)", backdropFilter: "blur(2px)", borderColor: "rgba(255,255,255,.08)" }}>
             <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-center gap-x-3 gap-y-2 px-5 py-4 text-[0.62rem] uppercase tracking-[0.22em] sm:px-8" style={{ fontFamily: monoFam, color: "rgba(239,231,216,.72)" }}>
@@ -95,11 +99,13 @@ export default function Home() {
           </div>
           <ProblemSection />
           <LayerStack />
+          <ComparisonTable />
           <ProConfigurator />
           <ValueStack />
           <GuaranteeSeal />
           <SignatureLookbook />
           <ProcessStrip />
+          <InstallSteps />
           <Showcase />
           <FounderTrust />
           <FaqAccordion />

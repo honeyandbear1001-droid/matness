@@ -163,7 +163,7 @@ export default function ProConfigurator() {
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-[0.7rem] uppercase tracking-[0.3em]" style={{ ...mono, color: DATUM }}>The Order Sheet · Build &amp; Buy</p>
-            <h2 className="mt-3 text-[2.3rem] leading-[1.02] sm:text-5xl" style={serif}>See your price. Order in minutes.</h2>
+            <h2 className="mt-3 text-[2.3rem] leading-[1.02] sm:text-5xl" style={serif}>Tailored to your vehicle. Made exclusively to order.</h2>
             <p className="mt-2 text-sm" style={{ color: SUB }}>Bespoke sets from <span style={{ color: accentOnDark }}>{formatPrice(fromPrice, currency)}</span> · laser-measured · made to order.</p>
           </div>
           <div className="inline-flex overflow-hidden rounded-full" style={{ border: `1px solid ${LINE}` }} role="radiogroup" aria-label="Currency">

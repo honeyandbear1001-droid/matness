@@ -45,6 +45,20 @@ export const site = {
     instagram: { handle: "@matness_carmat", url: "https://instagram.com/matness_carmat" },
     facebook: { handle: "MATnesS.carmat", url: "https://facebook.com/MATnesS.carmat" },
   },
+  /* Registered operating entity (Singapore). Shown in the footer as the HQ /
+   * legal block. Source: official MATNESS quotation letterhead. */
+  company: {
+    entity: "LUXWELL PTE LTD",
+    regNo: "202511934N",
+    addressLines: ["61 New Upper Changi Road", "#11-1200", "Singapore 461061"],
+  },
+  /* Support hours — TODO(client): confirm the exact hours. Reasonable default
+   * for MY/SG retail; every WhatsApp CTA still works 24/7. */
+  hours: [
+    { days: "Monday – Friday", time: "9:00am – 6:00pm" },
+    { days: "Saturday", time: "9:00am – 1:00pm" },
+    { days: "Sunday & Public Holidays", time: "Closed" },
+  ],
   metaTitle: "MATNESS — Bespoke Leather Car Mats for Luxury Vehicles",
   metaDescription:
     "Custom-fit dual-layer leather car mats, laser-measured to your exact vehicle and hand-stitched to order. ISO 9001 & OEKO-TEX certified. Get a quote on WhatsApp.",
@@ -309,7 +323,7 @@ export const cabinCoverage = {
 export const lookbook = {
   eyebrow: "The Signature Series",
   title: "Fitted to the World's Finest Cars",
-  sub: "A look through the MATNESS catalogue — bespoke sets photographed in the cars they were measured for, plus the engineering that sets them apart.",
+  sub: "Explore bespoke MATNESS sets, photographed in the vehicles they were created for.",
   signature: [
     { image: "/catalogue/signature-rolls-ruby.jpg", car: "Rolls-Royce Cullinan", colour: "Ruby Red" },
     { image: "/catalogue/signature-mercedes-mocca.jpg", car: "Mercedes-Benz E-Class", colour: "Mocca Brown" },
@@ -361,21 +375,21 @@ export const processSteps = [
   {
     step: "01",
     title: "Tell us your vehicle",
-    desc: "Send your make, model and year on WhatsApp. We confirm the exact fitment for your car.",
+    desc: "Simply share your vehicle's make, model and year via WhatsApp, and we'll confirm the perfect fit.",
   },
   {
     step: "02",
     title: "Choose your finish",
-    desc: "Pick leather edition, colours, stitching and any embroidery. We share a final spec and quote.",
+    desc: "Select your leather, colour, stitching and optional embroidery. We'll prepare your final specification and personalised quote.",
   },
   {
     step: "03",
-    title: "Hand-made to order",
-    desc: "Your set is laser-cut and hand-stitched — typically ready in 5–7 working days.",
+    title: "Crafted to Order",
+    desc: "Crafted and finished to your approved specification, typically ready within 5–7 working days.",
   },
   {
     step: "04",
-    title: "Delivered & fitted",
+    title: "Delivered & Ready to Install",
     desc: "Mats arrive ready to drop in. Installation takes minutes, no tools required.",
   },
 ] as const;
@@ -394,12 +408,12 @@ export const offer = {
       desc: "Cut to your exact make, model and year for true edge-to-edge coverage.",
     },
     {
-      item: "Full-grain leather, your colour",
+      item: "Premium leather options",
       desc: "Seven signature leathers — or any shade, matched to your cabin.",
     },
     {
       item: "Five-layer engineered build",
-      desc: "Leather, memory foam, secure fastening, structural base and anti-slip bottom.",
+      desc: "Multi-layer construction engineered for comfort, insulation and long-term durability.",
     },
     {
       item: "Custom stitching & pattern",
@@ -432,16 +446,16 @@ export const offer = {
   },
   // Honest urgency from the REAL made-to-order lead time (no invented scarcity).
   urgency:
-    "Every set is hand-made to order in 5–7 working days. Start today and we'll begin your fitment right away — ahead of festive-season demand.",
+    "Every set is crafted to order in 5–7 working days. Start today and we'll begin your fitment right away — ahead of festive-season demand.",
 } as const;
 
 /* --- Risk reversal / guarantee (built from the real warranty terms) ------ */
 export const guarantee = {
   eyebrow: "Our Promise to You",
   title: "The Perfect-Fit Promise",
-  body: "We laser-measure to your exact make, model and year — so if your set doesn't fit your vehicle, we remake it free. Every commission is also covered against manufacturing defects. If anything isn't right, tell us within 7 days of delivery and we'll remake or repair it, on us. Because each set is custom-made to your spec, that's how we stand behind the craft.",
+  body: "Every MATNESS set is tailored to your vehicle's exact make, model and year. Every commission is also covered against manufacturing defects. If anything isn't right, tell us within 7 days of delivery and we'll remake or repair it, on us. Because each set is custom-made to your spec, that's how we stand behind the craft.",
   points: [
-    "Doesn't fit your car? We remake it — free.",
+    "We'll remake it at no extra cost.",
     "Covered against manufacturing defects",
     "7-day fitment check — not right, we make it right",
   ],
@@ -449,6 +463,47 @@ export const guarantee = {
   // formal craftsmanship warranty period (e.g. stitching/leather) if offered.
   signature: "Jessie Kang",
   signatureRole: "Founder, MATNESS",
+} as const;
+
+/* --- Others vs MATNESS comparison ----------------------------------------- */
+export const comparison = {
+  eyebrow: "Why MATNESS",
+  title: "Crafted Beyond Ordinary",
+  sub: "Universal mats are cut to fit nobody in particular. Here's the difference a bespoke, laser-measured set actually makes.",
+  rows: [
+    { others: "Universal, one-size-fits-all", matness: "Laser-measured to your exact make, model & year" },
+    { others: "Thin, low-grade material", matness: "Full-grain cowhide leather, five-layer construction" },
+    { others: "Basic overlocked edge", matness: "Precision dual-stitched detailing" },
+    { others: "Standard, off-the-shelf look", matness: "A genuine luxury interior upgrade" },
+  ],
+} as const;
+
+/* --- Real installation photo tutorial -------------------------------------
+ *  Cropped from the client's own install-guide.jpg infographic
+ *  (public/install-guide.jpg) — real atelier fitting photos, not stock art.
+ * ------------------------------------------------------------------------- */
+export const installSteps = {
+  eyebrow: "How To Install",
+  title: "In your cabin in minutes — no tools required",
+  sub: "Designed for a simple, tool-free installation in just a few minutes.",
+  front: {
+    label: "Front Seats",
+    steps: [
+      { image: "/install-steps/front-1-move-seats.jpg", title: "Move the seats back", desc: "Slide both front seats backwards to the end of the track." },
+      { image: "/install-steps/front-2-position-mat.jpg", title: "Position the mat", desc: "Take the mat to the driver or passenger side." },
+      { image: "/install-steps/front-3-lay-mat.jpg", title: "Lay it on the floor", desc: "Set the mat on the floor, following the footwell's dimensions." },
+      { image: "/install-steps/front-4-pin-mat.jpg", title: "Pin it in place", desc: "Pin the mat into the gap as shown to lock the fit." },
+    ],
+  },
+  rear: {
+    label: "Rear Seats",
+    steps: [
+      { image: "/install-steps/rear-1-move-seats.jpg", title: "Move the front seats forward", desc: "Slide the front seats forward to the end of the track for access." },
+      { image: "/install-steps/rear-2-lay-mat.jpg", title: "Lay it on the floor", desc: "Set the mat on the floor, following the footwell's dimensions." },
+      { image: "/install-steps/rear-3-tuck-edge.jpg", title: "Tuck the edge under", desc: "Insert the mat's edge below the front seats." },
+      { image: "/install-steps/rear-4-pin-mat.jpg", title: "Pin it in place", desc: "Pin the mat into the gap as shown to lock the fit." },
+    ],
+  },
 } as const;
 
 /* --- Social proof — testimonials -----------------------------------------
@@ -602,9 +657,9 @@ export const brandStory = {
 export const finalCta = {
   eyebrow: "Your Car Is Waiting",
   headline: "Give the Floor the Same Standard as the Drive",
-  sub: "Send your vehicle details on WhatsApp for a free, no-obligation quote — most replies within minutes during business hours. No deposit to get a price.",
+  sub: "Tell us your vehicle.\n\nWe'll prepare a personalised quotation within minutes during business hours.\n\nNo obligation. No deposit required.",
   cta: "Get My Free Quote on WhatsApp",
-  reassurance: "Free quote · Guaranteed fit · Hand-made in 5–7 days",
+  reassurance: "Free quote · Guaranteed fit · Made to order",
   message:
     "Hi MATNESS! I'm interested in custom leather car mats. Can you send me a quote? My vehicle is: ",
 } as const;

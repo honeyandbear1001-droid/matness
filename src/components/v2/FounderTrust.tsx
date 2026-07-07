@@ -7,7 +7,7 @@ const STATS = [
   { v: "1,200+", k: "Vehicle templates" },
   { v: "50+", k: "Marques fitted" },
   { v: "2×", k: "Independent certs" },
-  { v: "5–7 days", k: "Atelier build" },
+  { v: "5–7 days", k: "Built to order" },
 ];
 
 export default function FounderTrust() {
@@ -29,15 +29,14 @@ export default function FounderTrust() {
           <div>
             <p className="text-[0.7rem] uppercase tracking-[0.3em]" style={{ fontFamily: "var(--v2-mono)", color: BRASS }}>Meet the Founder</p>
             <h2 className="mt-4 text-[2.4rem] leading-[1.05] sm:text-5xl lg:text-[3.4rem]" style={{ fontFamily: "var(--v2-display)" }}>Jessie Kang</h2>
-            <p className="mt-1 text-[0.72rem] uppercase tracking-[0.22em]" style={{ fontFamily: "var(--v2-mono)", color: DATUM }}>Founder · MATNESS Atelier</p>
+            <p className="mt-1 text-[0.72rem] uppercase tracking-[0.22em]" style={{ fontFamily: "var(--v2-mono)", color: DATUM }}>Founder</p>
             <p className="mt-6 max-w-xl text-base leading-relaxed sm:text-lg" style={{ color: SUB }}>
-              Driven by a passion for craftsmanship and automotive excellence, Jessie
-              founded MATNESS to create custom-made leather mats that elevate every
-              drive — measured to the millimetre, finished by hand.
+              I founded MATNESS because I believed one detail had been overlooked
+              in almost every luxury vehicle — the floor beneath your feet.
             </p>
             <blockquote className="mt-7 max-w-xl border-l-2 pl-6" style={{ borderColor: BRASS }}>
               <p className="text-xl italic leading-snug sm:text-2xl" style={{ fontFamily: "var(--v2-display)", color: TEXT }}>
-                “Luxury is found in the details. Every material, every stitch, and every finish matters.”
+                “True luxury isn&apos;t about having more. It&apos;s about choosing better.”
               </p>
               <footer className="mt-4 text-lg italic" style={{ fontFamily: "var(--v2-display)", color: SUB }}>— Jessie Kang</footer>
             </blockquote>

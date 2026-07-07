@@ -169,7 +169,7 @@ export default function SignatureLookbook() {
           <div className="mt-8 flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
             <p className="max-w-2xl text-[0.66rem] leading-relaxed tracking-[0.04em]" style={{ fontFamily: "var(--v2-mono)", color: SUB }}>{DISCLAIMER}</p>
             <a href={wa} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[44px] shrink-0 items-center self-start whitespace-nowrap rounded-full text-[0.72rem] uppercase tracking-[0.16em] sm:self-end" style={{ fontFamily: "var(--v2-mono)", color: BRASS }}>
-              Don&apos;t see your marque? Ask the atelier →
+              Can&apos;t Find Your Vehicle? Contact us →
             </a>
           </div>
         </div>

@@ -19,7 +19,7 @@ import { faqs, finalCta, offer, WHATSAPP_NUMBER } from "@/lib/site";
 
 /* Real starting figure fills the price FAQ to kill blind bounce. */
 const PRICE_ANSWER =
-  "Sets start from RM899, with the final figure depending on your vehicle, the leather edition you choose and any custom detailing — stitching, pattern or embroidery. Because every set is bespoke, we give you an exact, no-obligation quote on WhatsApp in minutes. There's no deposit to get a price.";
+  "Prices start from RM1259.\n\nEvery MATNESS set is made to order, so the final price depends on:\n• Vehicle model\n• Leather edition\n• Colour & stitching\n• Optional embroidery\n\nWe'll provide a personalised quotation on WhatsApp within minutes — with no obligation and no deposit required.";
 
 /* All 11 FAQs, price first, with the RM899 starting figure filled in. */
 const ROWS = (() => {
@@ -149,7 +149,7 @@ export default function FaqAccordion() {
                   style={{ gridTemplateRows: isOpen ? "1fr" : "0fr", opacity: isOpen ? 1 : 0 }}
                 >
                   <div className="overflow-hidden">
-                    <p className="pb-6 pl-6 pr-9 text-[0.95rem] leading-relaxed sm:text-base" style={{ color: SUB }}>
+                    <p className="whitespace-pre-line pb-6 pl-6 pr-9 text-[0.95rem] leading-relaxed sm:text-base" style={{ color: SUB }}>
                       {row.a}
                     </p>
                   </div>
@@ -170,7 +170,7 @@ export default function FaqAccordion() {
           <h2 className="mx-auto mt-4 max-w-xl" style={{ fontFamily: "var(--v2-display)", fontSize: "clamp(2rem,6vw,3rem)", lineHeight: 1.06 }}>
             {finalCta.headline}
           </h2>
-          <p className="mx-auto mt-5 max-w-lg text-[0.98rem] leading-relaxed sm:text-base" style={{ color: SUB }}>
+          <p className="mx-auto mt-5 max-w-lg whitespace-pre-line text-[0.98rem] leading-relaxed sm:text-base" style={{ color: SUB }}>
             {finalCta.sub}
           </p>
 
@@ -199,7 +199,7 @@ export default function FaqAccordion() {
             className="faq-trigger mx-auto mt-8 flex w-full max-w-md items-center justify-center gap-3 rounded-full px-7 text-base font-semibold transition-transform hover:scale-[1.02] active:scale-100"
             style={{ minHeight: 56, background: colour.hex, color: colour.dark ? ONDARK : ONLIGHT }}
           >
-            Build &amp; buy your set →
+            Get My Personalised Quote →
           </a>
           <a
             href={href}
@@ -213,7 +213,7 @@ export default function FaqAccordion() {
             <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden>
               <path d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2 22l5.25-1.38a9.9 9.9 0 0 0 4.79 1.22h.01c5.46 0 9.91-4.45 9.91-9.91 0-2.65-1.03-5.14-2.9-7.01A9.82 9.82 0 0 0 12.04 2Z" />
             </svg>
-            or ask for a free quote on WhatsApp
+            Get My Personalised Quote on WhatsApp
           </a>
 
           <p className="mt-4 text-[0.78rem] uppercase tracking-[0.18em]" style={{ fontFamily: "var(--v2-mono)", color: SUB }}>

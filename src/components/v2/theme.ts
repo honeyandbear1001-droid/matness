@@ -20,15 +20,16 @@ export type V2Colour = {
   code: string;
   hex: string;
   image: string;
+  image2: string;
   dark: boolean; // true if CTA text on this colour should be light
 };
 
 export const COLOURS: V2Colour[] = [
-  { name: "Magma Red", code: "MG-02", hex: "#A41E2C", image: "/product/magma-red.jpg", dark: true },
-  { name: "Bordeaux", code: "BX-04", hex: "#5A2230", image: "/product/bordeaux.jpg", dark: true },
-  { name: "Ruby Red", code: "RB-01", hex: "#7A1020", image: "/product/bordeaux-alt.jpg", dark: true },
-  { name: "Canyon Tan", code: "CT-05", hex: "#B0703A", image: "/product/canyon-tan.jpg", dark: false },
-  { name: "Mocca Brown", code: "MC-06", hex: "#36231C", image: "/product/mocca-brown.jpg", dark: true },
-  { name: "Silk Beige", code: "SB-07", hex: "#D9C7A8", image: "/product/silk-beige.jpg", dark: false },
-  { name: "Classic Black", code: "CB-08", hex: "#1E1611", image: "/product/classic-black.jpg", dark: true },
+  { name: "Magma Red", code: "MG-02", hex: "#A41E2C", image: "/product/magma-red.jpg", image2: "/product/magma-red-2.jpg", dark: true },
+  { name: "Bordeaux", code: "BX-04", hex: "#5A2230", image: "/product/bordeaux.jpg", image2: "/product/bordeaux-2.jpg", dark: true },
+  { name: "Ruby Red", code: "RB-01", hex: "#7A1020", image: "/product/bordeaux-alt.jpg", image2: "/product/bordeaux-alt-2.jpg", dark: true },
+  { name: "Canyon Tan", code: "CT-05", hex: "#B0703A", image: "/product/canyon-tan.jpg", image2: "/product/canyon-tan-2.jpg", dark: false },
+  { name: "Mocca Brown", code: "MC-06", hex: "#36231C", image: "/product/mocca-brown.jpg", image2: "/product/mocca-brown-2.jpg", dark: true },
+  { name: "Silk Beige", code: "SB-07", hex: "#D9C7A8", image: "/product/silk-beige.jpg", image2: "/product/silk-beige-2.jpg", dark: false },
+  { name: "Classic Black", code: "CB-08", hex: "#1E1611", image: "/product/classic-black.jpg", image2: "/product/classic-black-2.jpg", dark: true },
 ];

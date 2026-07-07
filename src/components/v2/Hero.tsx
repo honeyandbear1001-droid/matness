@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { WHATSAPP_NUMBER } from "@/lib/site";
 import { TEXT, SUB, BRASS, COLOURS, ONDARK, ONLIGHT } from "./theme";
@@ -7,10 +8,13 @@ import { useSwatch, SwatchRail } from "./SwatchProvider";
 
 export default function V2Hero() {
   const { colour } = useSwatch();
+  const [angle, setAngle] = useState(0);
+  // switching colours starts back on the first angle, same as the legacy configurator
+  useEffect(() => setAngle(0), [colour.code]);
   const wa = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(`Hi MATNESS! I'd like a bespoke set in ${colour.name}. My vehicle is: `)}`;
 
   return (
-    <section id="top" className="relative overflow-hidden" style={{ color: TEXT }}>
+    <section className="relative overflow-hidden" style={{ color: TEXT }}>
       {/* Legibility scrim over the site-wide scrubbing film backdrop (no separate
           video — the fixed CinematicBackdrop film shows through and scrubs with scroll). */}
       <div className="absolute inset-0" aria-hidden="true">
@@ -21,11 +25,8 @@ export default function V2Hero() {
       <div className="relative z-10 mx-auto grid max-w-6xl grid-cols-1 gap-6 px-5 pb-20 pt-14 sm:px-8 lg:grid-cols-[1fr_1.05fr] lg:items-start lg:gap-x-14 lg:gap-y-7 lg:pb-28 lg:pt-24">
         {/* A — headline (top on mobile, top-left on desktop) */}
         <div className="order-1 lg:col-start-1 lg:row-start-1">
-          <p className="text-[0.66rem] uppercase tracking-[0.28em] sm:text-[0.7rem] sm:tracking-[0.3em]" style={{ fontFamily: "var(--v2-mono)", color: BRASS }}>
-            Bespoke · Laser-Measured · Delivered Worldwide
-          </p>
-          <h1 className="mt-4 text-[2.7rem] leading-[0.98] tracking-[-0.01em] sm:mt-5 sm:text-[4.1rem] lg:text-[4.8rem]" style={{ fontFamily: "var(--v2-display)", color: TEXT }}>
-            Leather mats, cut to your exact&nbsp;car.
+          <h1 className="text-[2.7rem] leading-[0.98] tracking-[-0.01em] sm:text-[4.1rem] lg:text-[4.8rem]" style={{ fontFamily: "var(--v2-display)", color: TEXT }}>
+            Bespoke Leather Mats. Crafted for Drivers Who Expect More.
           </h1>
         </div>
 
@@ -33,11 +34,35 @@ export default function V2Hero() {
         <div className="relative order-2 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center">
           <div className="relative aspect-[4/3] overflow-hidden rounded-[1.5rem] lg:aspect-[5/6]" style={{ boxShadow: "0 50px 110px -40px rgba(0,0,0,.8)" }}>
             {COLOURS.map((col) => (
-              <Image key={col.code} src={col.image} alt={`MATNESS mats in ${col.name}`} fill priority={col.code === COLOURS[0].code} sizes="(min-width:1024px) 48vw, 100vw" className="object-cover transition-opacity duration-700" style={{ opacity: col.code === colour.code ? 1 : 0 }} />
+              <Image key={`${col.code}-1`} src={col.image} alt={`MATNESS mats in ${col.name} — angle 1`} fill sizes="(min-width:1024px) 48vw, 100vw" className="object-cover transition-opacity duration-700" style={{ opacity: col.code === colour.code && angle === 0 ? 1 : 0 }} />
             ))}
-            <span className="absolute left-3 top-3 px-2 py-1 text-[0.56rem] uppercase tracking-[0.18em]" style={{ fontFamily: "var(--v2-mono)", background: "rgba(20,16,9,0.82)", color: TEXT, border: "1px solid rgba(255,255,255,0.18)" }}>
-              {colour.name} · {colour.code}
-            </span>
+            {COLOURS.map((col) => (
+              <Image key={`${col.code}-2`} src={col.image2} alt={`MATNESS mats in ${col.name} — angle 2`} fill sizes="(min-width:1024px) 48vw, 100vw" className="object-cover transition-opacity duration-700" style={{ opacity: col.code === colour.code && angle === 1 ? 1 : 0 }} />
+            ))}
+
+            {/* legibility scrim for the caption */}
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-2/5" style={{ background: "linear-gradient(to top, rgba(20,16,9,0.85), transparent)" }} aria-hidden="true" />
+
+            <div className="absolute bottom-4 left-4 sm:bottom-5 sm:left-5">
+              <p className="text-[0.6rem] uppercase tracking-[0.24em]" style={{ fontFamily: "var(--v2-mono)", color: BRASS }}>Selected Colour</p>
+              <p className="mt-1 text-xl sm:text-2xl" style={{ fontFamily: "var(--v2-display)", color: TEXT }}>{colour.name}</p>
+            </div>
+
+            <div className="absolute bottom-4 right-4 flex gap-1.5 sm:bottom-5 sm:right-5" role="group" aria-label="Photo angle">
+              {[0, 1].map((i) => (
+                <button
+                  key={i}
+                  type="button"
+                  onClick={() => setAngle(i)}
+                  aria-label={`Show angle ${i + 1}`}
+                  aria-current={angle === i}
+                  className="flex h-7 w-7 items-center justify-center rounded text-[0.72rem]"
+                  style={{ fontFamily: "var(--v2-mono)", background: angle === i ? BRASS : "rgba(20,16,9,0.7)", color: angle === i ? "#1B1410" : TEXT, border: "1px solid rgba(255,255,255,0.18)" }}
+                >
+                  {i + 1}
+                </button>
+              ))}
+            </div>
           </div>
         </div>
 
@@ -67,8 +92,7 @@ export default function V2Hero() {
               <Image src="/founder/founder-portrait.jpg" alt="Jessie Kang, founder of MATNESS" fill sizes="44px" className="object-cover object-top" />
             </span>
             <p className="text-sm leading-tight" style={{ color: SUB }}>
-              Hand-made by the atelier of
-              <br /><span style={{ color: TEXT, fontWeight: 600 }}>Jessie Kang</span>, founder
+              Curated by <span style={{ color: TEXT, fontWeight: 600 }}>Jessie Kang</span>, Founder
             </p>
           </div>
         </div>

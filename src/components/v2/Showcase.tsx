@@ -62,7 +62,7 @@ export default function Showcase() {
           </p>
           <a href="#configurator" className="inline-flex min-h-[48px] items-center gap-2 rounded-full px-7 py-3 text-[0.72rem] uppercase tracking-[0.16em] transition-transform hover:-translate-y-0.5" style={{ ...mono, background: TEXT, color: BG }}>
             <span className="h-1.5 w-1.5 rounded-full" style={{ background: DATUM }} />
-            Build &amp; see your price
+            Get My Personalised Quote
           </a>
         </div>
       </div>

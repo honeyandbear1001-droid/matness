@@ -72,8 +72,8 @@ export default function ProcessStrip() {
             Four steps, measured to the millimetre
           </h2>
           <p className="mt-4 text-sm leading-relaxed sm:text-base" style={{ color: SUB }}>
-            From your vehicle details to mats fitted in your cabin — exactly how a
-            made-to-order set comes together. No showroom visit required.
+            From your first enquiry to the finished installation, every MATNESS set is
+            tailored exclusively for your vehicle.
           </p>
         </div>
 
@@ -140,7 +140,7 @@ export default function ProcessStrip() {
               transition: "background .4s ease, color .4s ease, transform .2s ease, box-shadow .2s ease",
             }}
           >
-            Start your build
+            Get My Personalised Quote
             <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
               <path d="M3 8h9M8.5 3.5 13 8l-4.5 4.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
             </svg>
