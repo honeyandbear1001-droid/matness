@@ -1,4 +1,6 @@
 import crypto from "crypto";
+import { getCheckoutSession, paymentIntentId, paymentIntentMeta, setPaymentIntentMeta } from "@/lib/stripe";
+import { orderConfirmationEmail, newOrderNotificationEmail, sendEmail } from "@/lib/email";
 
 export const runtime = "nodejs";
 
@@ -38,10 +40,35 @@ export async function POST(req: Request) {
     const session = event.data?.object ?? {};
     const ref = (session.client_reference_id as string) || (session.id as string) || "";
     const paid = session.payment_status === "paid" || session.payment_status === "no_payment_required";
-    if (paid) {
-      // TODO(client): persist the order (e.g. Supabase `orders` keyed by event.id
-      // for idempotency) and/or email the workshop. Metadata holds the build spec.
+    if (paid && session.id) {
       console.log("[stripe] order paid", ref, session.metadata);
+      // Re-fetch the session with line items + PI so the email shows the full
+      // order, and so we can use PI metadata as an idempotency marker (Stripe
+      // retries webhooks and fires two event types for async payments).
+      const full = await getCheckoutSession(String(session.id));
+      const email = full?.customer_details?.email;
+      const alreadySent = full ? !!paymentIntentMeta(full).confirmation_email_at : false;
+      if (full && email && !alreadySent) {
+        const { subject, html } = orderConfirmationEmail(full);
+        const sent = await sendEmail({ to: email, subject, html });
+        if (sent.ok) {
+          // Internal new-order alert to the store. Best-effort: a failure here
+          // must never block the customer receipt or trigger a webhook retry.
+          const notify = (process.env.ORDER_NOTIFICATION_EMAIL || "")
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean);
+          if (notify.length) {
+            const n = newOrderNotificationEmail(full);
+            await sendEmail({ to: notify, subject: n.subject, html: n.html });
+          }
+          const pi = paymentIntentId(full);
+          if (pi) await setPaymentIntentMeta(pi, { confirmation_email_at: new Date().toISOString() });
+        } else if (!sent.skipped) {
+          // Transient email failure → 500 so Stripe retries the webhook later.
+          return new Response("email failed, retry", { status: 500 });
+        }
+      }
     }
   }
 
