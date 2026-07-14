@@ -6,6 +6,7 @@ import { WHATSAPP_NUMBER } from "@/lib/site";
 import { deliveryWindow } from "@/lib/pricing";
 import { BG, SURFACE, TEXT, SUB, BRASS, DATUM, LINE, accentOnDark } from "@/components/v2/theme";
 import ClearCartOnSuccess from "./ClearCartOnSuccess";
+import PurchaseConversion from "./PurchaseConversion";
 
 const display = Instrument_Serif({ subsets: ["latin"], weight: "400", display: "swap" });
 const body = Hanken_Grotesk({ subsets: ["latin"], display: "swap" });
@@ -79,6 +80,14 @@ export default async function ThankYou({
   return (
     <main className="flex min-h-[100svh] flex-col items-center justify-center px-5 py-16 text-center" style={root}>
       {paid && session_id && <ClearCartOnSuccess sessionId={session_id} />}
+      {paid && session_id && (
+        <PurchaseConversion
+          sessionId={session_id}
+          amountTotal={session?.amount_total}
+          currency={session?.currency}
+          ref={ref}
+        />
+      )}
 
       <Image src="/logo.png" alt="MATNESS" width={200} height={72} className="h-9 w-auto" priority />
 
@@ -93,7 +102,7 @@ export default async function ThankYou({
             Order Confirmed{ref ? ` · ${ref}` : ""}
           </p>
           <h1 className="mt-4 leading-[1.05]" style={{ ...serif, fontSize: "clamp(2rem,5vw,3rem)" }}>
-            Your build is in the atelier.
+            Your build is underway.
           </h1>
           <p className="mx-auto mt-4 max-w-md text-base leading-relaxed" style={{ color: SUB }}>
             Payment received. We&rsquo;ve emailed your receipt{session?.customer_details?.email ? ` to ${session.customer_details.email}` : ""}.
