@@ -1,0 +1,409 @@
+import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
+import Image from "next/image";
+import { Instrument_Serif, Hanken_Grotesk } from "next/font/google";
+import { ADMIN_COOKIE, verifySessionValue } from "@/lib/adminAuth";
+import {
+  listCompletedSessions,
+  shippingDetails,
+  paymentIntentMeta,
+  paymentIntentId,
+  type StripeSession,
+} from "@/lib/stripe";
+import { BG, SURFACE, SURFACE2, TEXT, SUB, BRASS, DATUM, LINE, accentOnDark } from "@/components/v2/theme";
+
+const display = Instrument_Serif({ subsets: ["latin"], weight: "400", display: "swap" });
+const body = Hanken_Grotesk({ subsets: ["latin"], display: "swap" });
+
+export const metadata: Metadata = {
+  title: "Dashboard — Orders — MATNESS",
+  robots: { index: false, follow: false },
+};
+
+export const dynamic = "force-dynamic";
+
+const SYMBOL: Record<string, string> = { myr: "RM", sgd: "S$", usd: "US$" };
+function money(cents?: number, cur?: string): string {
+  if (cents == null) return "";
+  const sym = SYMBOL[(cur || "myr").toLowerCase()] || (cur || "").toUpperCase() + " ";
+  return `${sym} ${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
+}
+
+function when(unix?: number): string {
+  if (!unix) return "";
+  return new Date(unix * 1000).toLocaleString("en-MY", {
+    timeZone: "Asia/Kuala_Lumpur",
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
+type OrderStatus = "to_fulfil" | "shipped" | "pending_payment";
+function statusOf(s: StripeSession): OrderStatus {
+  if (paymentIntentMeta(s).shipped_at) return "shipped";
+  if (s.payment_status === "unpaid") return "pending_payment"; // FPX still clearing
+  return "to_fulfil";
+}
+
+const STATUS_LABEL: Record<OrderStatus, string> = {
+  to_fulfil: "To fulfil",
+  shipped: "Shipped",
+  pending_payment: "Payment pending",
+};
+
+type Filter = OrderStatus | "all";
+const FILTERS: { key: Filter; label: string }[] = [
+  { key: "all", label: "All" },
+  { key: "to_fulfil", label: "To fulfil" },
+  { key: "shipped", label: "Shipped" },
+  { key: "pending_payment", label: "Pending" },
+];
+
+export default async function AdminOrders({
+  searchParams,
+}: {
+  searchParams: Promise<{
+    shipped?: string;
+    confirmed?: string;
+    error?: string;
+    ref?: string;
+    noemail?: string;
+    filter?: string;
+  }>;
+}) {
+  const jar = await cookies();
+  if (!verifySessionValue(jar.get(ADMIN_COOKIE)?.value)) redirect("/admin/login");
+  const flash = await searchParams;
+
+  const stripeConfigured = !!process.env.STRIPE_SECRET_KEY;
+  const emailConfigured = !!process.env.RESEND_API_KEY;
+  // Deep-link to the right Stripe Dashboard (test vs live) so links never 404.
+  const stripeTest = (process.env.STRIPE_SECRET_KEY || "").startsWith("sk_test");
+  const stripeBase = `https://dashboard.stripe.com${stripeTest ? "/test" : ""}`;
+
+  const sessions = stripeConfigured ? await listCompletedSessions(100) : [];
+  // Only real orders: paid, or completed-but-clearing async payments (FPX).
+  const orders = sessions.filter(
+    (s) => s.payment_status === "paid" || s.payment_status === "no_payment_required" || s.payment_status === "unpaid"
+  );
+
+  const counts = { to_fulfil: 0, shipped: 0, pending_payment: 0 };
+  orders.forEach((s) => counts[statusOf(s)]++);
+
+  // Revenue = sum of cleared (non-pending) orders, grouped by currency so a mix
+  // of MYR/SGD orders is never silently added together.
+  const revenue: Record<string, number> = {};
+  orders.forEach((s) => {
+    if (statusOf(s) !== "pending_payment" && s.amount_total) {
+      const cur = (s.currency || "myr").toLowerCase();
+      revenue[cur] = (revenue[cur] || 0) + s.amount_total;
+    }
+  });
+  const revenueLabel =
+    Object.entries(revenue)
+      .map(([cur, cents]) => money(cents, cur))
+      .join("  ·  ") || money(0, "myr");
+
+  const activeFilter: Filter = (["to_fulfil", "shipped", "pending_payment"] as string[]).includes(flash.filter ?? "")
+    ? (flash.filter as Filter)
+    : "all";
+  const shown = activeFilter === "all" ? orders : orders.filter((s) => statusOf(s) === activeFilter);
+
+  const root = {
+    background: BG,
+    color: TEXT,
+    fontFamily: body.style.fontFamily,
+  } as React.CSSProperties;
+  const serif = { fontFamily: display.style.fontFamily };
+  const label = { fontSize: "0.62rem", letterSpacing: "0.24em", textTransform: "uppercase" as const, color: SUB };
+  const input = {
+    background: BG,
+    border: `1px solid ${LINE}`,
+    color: TEXT,
+  } as React.CSSProperties;
+
+  return (
+    <main className="min-h-[100svh] px-4 pb-24 pt-8 sm:px-8" style={root}>
+      <div className="mx-auto w-full max-w-3xl">
+        {/* header */}
+        <header className="flex items-center justify-between">
+          <div className="flex items-center gap-4">
+            <Image src="/logo.png" alt="MATNESS" width={160} height={58} className="h-7 w-auto" priority />
+            <span style={{ ...label, color: BRASS }}>Orders · Dashboard</span>
+          </div>
+          <form method="POST" action="/api/admin/logout">
+            <button type="submit" className="rounded-full px-4 py-2 text-[0.62rem] uppercase tracking-[0.2em]" style={{ border: `1px solid ${LINE}`, color: SUB }}>
+              Log out
+            </button>
+          </form>
+        </header>
+
+        {/* Stripe quick-links */}
+        <div className="mt-5 flex flex-wrap items-center gap-2">
+          <span style={{ ...label, color: SUB }}>Stripe{stripeTest ? " (test)" : ""} ↗</span>
+          {[
+            { href: `${stripeBase}/payments`, label: "Payments" },
+            { href: `${stripeBase}/payouts`, label: "Payouts" },
+            { href: `${stripeBase}/refunds`, label: "Refunds" },
+            { href: `${stripeBase}/balance`, label: "Balance" },
+          ].map((l) => (
+            <a
+              key={l.label}
+              href={l.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="rounded-full px-3 py-1 text-[0.62rem] uppercase tracking-[0.16em]"
+              style={{ border: `1px solid ${LINE}`, color: SUB }}
+            >
+              {l.label}
+            </a>
+          ))}
+        </div>
+
+        {/* flash messages */}
+        {flash.shipped && (
+          <p className="mt-6 rounded-xl px-4 py-3 text-sm" style={{ border: `1px solid ${BRASS}`, color: accentOnDark }}>
+            ✓ {flash.shipped} marked as shipped{flash.noemail ? " (no customer email on file — nothing sent)" : " — the customer has been emailed"}.
+          </p>
+        )}
+        {flash.confirmed && (
+          <p className="mt-6 rounded-xl px-4 py-3 text-sm" style={{ border: `1px solid ${BRASS}`, color: accentOnDark }}>
+            ✓ Confirmation email re-sent for {flash.confirmed}.
+          </p>
+        )}
+        {flash.error && (
+          <p className="mt-6 rounded-xl px-4 py-3 text-sm" style={{ border: `1px solid ${DATUM}`, color: DATUM }}>
+            Something went wrong ({flash.error}
+            {flash.ref ? ` · ${flash.ref}` : ""}). The order was NOT updated — try again.
+          </p>
+        )}
+        {!emailConfigured && (
+          <p className="mt-6 rounded-xl px-4 py-3 text-sm" style={{ border: `1px solid ${LINE}`, color: SUB }}>
+            Customer emails are OFF — set <span style={{ color: TEXT }}>RESEND_API_KEY</span> in Vercel to turn on
+            confirmation &amp; shipping emails. Marking orders shipped still works.
+          </p>
+        )}
+
+        {/* revenue + counts */}
+        <div className="mt-8 rounded-2xl p-5" style={{ background: SURFACE, border: `1px solid ${BRASS}` }}>
+          <p style={{ ...label, color: BRASS }}>Revenue · cleared orders</p>
+          <p className="mt-1 text-3xl" style={{ ...serif, color: accentOnDark }}>{revenueLabel}</p>
+        </div>
+        <div className="mt-3 grid grid-cols-3 gap-3">
+          {(Object.keys(counts) as OrderStatus[]).map((k) => (
+            <div key={k} className="rounded-2xl p-4" style={{ background: SURFACE, border: `1px solid ${LINE}` }}>
+              <p style={label}>{STATUS_LABEL[k]}</p>
+              <p className="mt-1 text-2xl" style={{ ...serif, color: k === "to_fulfil" && counts[k] > 0 ? accentOnDark : TEXT }}>
+                {counts[k]}
+              </p>
+            </div>
+          ))}
+        </div>
+
+        {/* filter tabs */}
+        {orders.length > 0 && (
+          <div className="mt-6 flex flex-wrap gap-2">
+            {FILTERS.map((f) => {
+              const n = f.key === "all" ? orders.length : counts[f.key];
+              const active = f.key === activeFilter;
+              return (
+                <a
+                  key={f.key}
+                  href={f.key === "all" ? "/admin" : `/admin?filter=${f.key}`}
+                  className="rounded-full px-3.5 py-1.5 text-[0.62rem] uppercase tracking-[0.16em]"
+                  style={{
+                    border: `1px solid ${active ? BRASS : LINE}`,
+                    color: active ? accentOnDark : SUB,
+                    background: active ? SURFACE2 : "transparent",
+                  }}
+                >
+                  {f.label} · {n}
+                </a>
+              );
+            })}
+          </div>
+        )}
+
+        {/* orders */}
+        {!stripeConfigured ? (
+          <p className="mt-10 text-sm" style={{ color: DATUM }}>
+            STRIPE_SECRET_KEY is not set — no orders can be loaded.
+          </p>
+        ) : orders.length === 0 ? (
+          <p className="mt-10 text-sm" style={{ color: SUB }}>
+            No orders yet. They&rsquo;ll appear here the moment a checkout completes.
+          </p>
+        ) : shown.length === 0 ? (
+          <p className="mt-10 text-sm" style={{ color: SUB }}>
+            No orders in “{STATUS_LABEL[activeFilter as OrderStatus] ?? activeFilter}”.{" "}
+            <a href="/admin" className="underline" style={{ color: accentOnDark }}>Show all</a>
+          </p>
+        ) : (
+          <div className="mt-8 flex flex-col gap-5">
+            {shown.map((s) => {
+              const st = statusOf(s);
+              const meta = paymentIntentMeta(s);
+              const ref = s.client_reference_id || s.id;
+              const ship = shippingDetails(s);
+              const a = ship?.address;
+              const phone = s.customer_details?.phone || "";
+              const waDigits = phone.replace(/[^0-9]/g, "");
+              const pi = paymentIntentId(s);
+              const stripeUrl = pi ? `${stripeBase}/payments/${pi}` : `${stripeBase}/payments`;
+              const chip =
+                st === "shipped"
+                  ? { border: BRASS, color: accentOnDark }
+                  : st === "pending_payment"
+                    ? { border: LINE, color: SUB }
+                    : { border: DATUM, color: DATUM };
+              return (
+                <section key={s.id} className="overflow-hidden rounded-2xl" style={{ background: SURFACE, border: `1px solid ${LINE}` }}>
+                  {/* top row */}
+                  <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4" style={{ borderBottom: `1px solid ${LINE}` }}>
+                    <div>
+                      <p className="text-sm" style={{ color: TEXT }}>{ref}</p>
+                      <p className="mt-0.5 text-xs" style={{ color: SUB }}>{when(s.created)}</p>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <span className="rounded-full px-3 py-1 text-[0.6rem] uppercase tracking-[0.2em]" style={{ border: `1px solid ${chip.border}`, color: chip.color }}>
+                        {STATUS_LABEL[st]}
+                      </span>
+                      <div className="text-right">
+                        <span className="block text-lg" style={{ ...serif, color: accentOnDark }}>{money(s.amount_total, s.currency)}</span>
+                        <a href={stripeUrl} target="_blank" rel="noopener noreferrer" className="text-[0.62rem] uppercase tracking-[0.16em] underline" style={{ color: SUB }}>
+                          Open in Stripe ↗
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="grid gap-0 sm:grid-cols-2">
+                    {/* customer */}
+                    <div className="px-5 py-4" style={{ borderBottom: `1px solid ${LINE}` }}>
+                      <p style={label}>Customer</p>
+                      <p className="mt-1.5 text-sm" style={{ color: TEXT }}>{s.customer_details?.name || "—"}</p>
+                      {s.customer_details?.email && (
+                        <a href={`mailto:${s.customer_details.email}`} className="mt-0.5 block text-xs underline" style={{ color: SUB }}>
+                          {s.customer_details.email}
+                        </a>
+                      )}
+                      {phone && (
+                        <a href={`https://wa.me/${waDigits}`} target="_blank" rel="noopener noreferrer" className="mt-0.5 block text-xs underline" style={{ color: SUB }}>
+                          {phone} · WhatsApp ↗
+                        </a>
+                      )}
+                    </div>
+                    {/* address */}
+                    <div className="px-5 py-4" style={{ borderBottom: `1px solid ${LINE}` }}>
+                      <p style={label}>Ship to</p>
+                      {a?.line1 ? (
+                        <p className="mt-1.5 text-xs leading-relaxed" style={{ color: TEXT }}>
+                          {[ship?.name, a.line1, a.line2, [a.postal_code, a.city].filter(Boolean).join(" "), [a.state, a.country].filter(Boolean).join(", ")]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </p>
+                      ) : (
+                        <p className="mt-1.5 text-xs" style={{ color: SUB }}>No address collected</p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* items */}
+                  <div className="px-5 py-4" style={{ borderBottom: `1px solid ${LINE}` }}>
+                    <p style={label}>Build</p>
+                    <ul className="mt-1.5 flex flex-col gap-1">
+                      {(s.line_items?.data ?? []).map((li, i) => (
+                        <li key={i} className="flex items-baseline justify-between gap-4 text-sm" style={{ color: TEXT }}>
+                          <span>
+                            {li.description}
+                            {li.quantity && li.quantity > 1 ? ` ×${li.quantity}` : ""}
+                          </span>
+                          <span className="shrink-0 text-xs" style={{ color: SUB }}>{money(li.amount_total, li.currency || s.currency)}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+
+                  {/* fulfilment */}
+                  <div className="px-5 py-4" style={{ background: SURFACE2 }}>
+                    {st === "shipped" ? (
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <p className="text-xs leading-relaxed" style={{ color: SUB }}>
+                          Shipped {meta.shipped_at ? when(Math.floor(Date.parse(meta.shipped_at) / 1000)) : ""}
+                          {meta.ship_carrier ? ` · ${meta.ship_carrier}` : ""}
+                          {meta.ship_tracking ? ` · ${meta.ship_tracking}` : ""}
+                          {meta.ship_tracking_url ? (
+                            <>
+                              {" · "}
+                              <a href={meta.ship_tracking_url} target="_blank" rel="noopener noreferrer" className="underline" style={{ color: accentOnDark }}>
+                                track ↗
+                              </a>
+                            </>
+                          ) : null}
+                        </p>
+                        <ResendButton sessionId={s.id} sub={SUB} line={LINE} />
+                      </div>
+                    ) : st === "pending_payment" ? (
+                      <p className="text-xs" style={{ color: SUB }}>
+                        Bank payment still clearing (FPX can take a few minutes). Don&rsquo;t ship until this flips to
+                        &ldquo;To fulfil&rdquo;.
+                      </p>
+                    ) : (
+                      <div className="flex flex-wrap items-end gap-2.5">
+                      <form method="POST" action="/api/admin/ship" className="flex flex-1 flex-wrap items-end gap-2.5">
+                        <input type="hidden" name="session_id" value={s.id} />
+                        <div className="flex min-w-[7.5rem] flex-1 flex-col gap-1">
+                          <label style={label}>Courier</label>
+                          <input name="carrier" placeholder="e.g. J&T / DHL" className="rounded-lg px-3 py-2 text-sm outline-none" style={input} />
+                        </div>
+                        <div className="flex min-w-[8.5rem] flex-1 flex-col gap-1">
+                          <label style={label}>Tracking no.</label>
+                          <input name="tracking" placeholder="Optional" className="rounded-lg px-3 py-2 text-sm outline-none" style={input} />
+                        </div>
+                        <div className="flex min-w-[10rem] flex-[1.4] flex-col gap-1">
+                          <label style={label}>Tracking link</label>
+                          <input name="tracking_url" type="url" placeholder="https:// (optional)" className="rounded-lg px-3 py-2 text-sm outline-none" style={input} />
+                        </div>
+                        <button
+                          type="submit"
+                          className="rounded-full px-5 py-2.5 text-[0.62rem] uppercase tracking-[0.18em]"
+                          style={{ background: TEXT, color: BG }}
+                        >
+                          Mark shipped{emailConfigured ? " + email customer" : ""}
+                        </button>
+                      </form>
+                      <ResendButton sessionId={s.id} sub={SUB} line={LINE} />
+                      </div>
+                    )}
+                  </div>
+                </section>
+              );
+            })}
+          </div>
+        )}
+
+        <p className="mt-10 text-center text-xs" style={{ color: SUB }}>
+          Orders live in Stripe — this page reads them directly, nothing to sync. Refunds &amp; disputes are handled in the{" "}
+          <a href={`${stripeBase}/payments`} target="_blank" rel="noopener noreferrer" className="underline" style={{ color: accentOnDark }}>
+            Stripe Dashboard ↗
+          </a>
+        </p>
+      </div>
+    </main>
+  );
+}
+
+function ResendButton({ sessionId, sub, line }: { sessionId: string; sub: string; line: string }) {
+  return (
+    <form method="POST" action="/api/admin/resend-confirmation">
+      <input type="hidden" name="session_id" value={sessionId} />
+      <button type="submit" className="rounded-full px-4 py-2.5 text-[0.62rem] uppercase tracking-[0.18em]" style={{ border: `1px solid ${line}`, color: sub }}>
+        Re-send confirmation
+      </button>
+    </form>
+  );
+}
