@@ -24,6 +24,128 @@ declare global {
   }
 }
 
+/* The tag snippets load with next/script's afterInteractive strategy, which
+ * runs them AFTER React hydration. An event fired from a mount effect — the
+ * thank-you page's Purchase — therefore beats fbq/gtag into existence and is
+ * dropped. Retry briefly instead of bailing on the first miss. */
+function whenReady(ready: () => boolean, fire: () => void) {
+  if (typeof window === "undefined") return;
+  if (ready()) return fire();
+  let tries = 0;
+  const id = window.setInterval(() => {
+    if (ready()) {
+      window.clearInterval(id);
+      fire();
+    } else if (++tries >= 40) {
+      window.clearInterval(id); // ~10s — the tag is blocked or absent
+    }
+  }, 250);
+}
+
+/** Send a Meta Pixel standard event once the pixel exists. */
+function fbqTrack(event: string, params?: Record<string, unknown>) {
+  if (!META_PIXEL_ID) return;
+  whenReady(
+    () => typeof window.fbq === "function",
+    () => window.fbq!("track", event, params)
+  );
+}
+
+/** Send a gtag event once the tag exists. */
+function gtagEvent(event: string, params?: Record<string, unknown>) {
+  if (!GOOGLE_ADS_ID && !GA4_ID) return;
+  whenReady(
+    () => typeof window.gtag === "function",
+    () => window.gtag!("event", event, params)
+  );
+}
+
+/** One configured build, in the shape both Meta and GA4 need. */
+export type TrackedItem = {
+  id: string;
+  name: string;
+  priceCents: number;
+  qty?: number;
+};
+
+/** Meta wants prices in major units and its own `contents` shape. */
+function metaContent(items: TrackedItem[], currency: string) {
+  const qty = (i: TrackedItem) => i.qty ?? 1;
+  return {
+    content_type: "product",
+    content_ids: items.map((i) => i.id),
+    contents: items.map((i) => ({
+      id: i.id,
+      quantity: qty(i),
+      item_price: i.priceCents / 100,
+    })),
+    num_items: items.reduce((n, i) => n + qty(i), 0),
+    value: items.reduce((n, i) => n + (i.priceCents / 100) * qty(i), 0),
+    currency: currency.toUpperCase(),
+  };
+}
+
+/** GA4 ecommerce `items` array. */
+function ga4Items(items: TrackedItem[]) {
+  return items.map((i) => ({
+    item_id: i.id,
+    item_name: i.name,
+    price: i.priceCents / 100,
+    quantity: i.qty ?? 1,
+  }));
+}
+
+function ga4Value(items: TrackedItem[]) {
+  return items.reduce((n, i) => n + (i.priceCents / 100) * (i.qty ?? 1), 0);
+}
+
+/**
+ * Fire ViewContent — the configured build was seen with a live price. Call once
+ * per session when the configurator scrolls into view; Meta uses it to seed the
+ * top of the funnel and to build retargeting audiences.
+ */
+export function trackViewContent(item: TrackedItem, currency: string) {
+  if (typeof window === "undefined") return;
+
+  fbqTrack("ViewContent", { ...metaContent([item], currency), content_name: item.name });
+
+  gtagEvent("view_item", {
+    currency: currency.toUpperCase(),
+    value: ga4Value([item]),
+    items: ga4Items([item]),
+  });
+}
+
+/** Fire AddToCart. Call from the Add-to-cart handler, after the item lands. */
+export function trackAddToCart(item: TrackedItem, currency: string) {
+  if (typeof window === "undefined") return;
+
+  fbqTrack("AddToCart", { ...metaContent([item], currency), content_name: item.name });
+
+  gtagEvent("add_to_cart", {
+    currency: currency.toUpperCase(),
+    value: ga4Value([item]),
+    items: ga4Items([item]),
+  });
+}
+
+/**
+ * Fire InitiateCheckout — call the instant a Buy/Checkout button is pressed,
+ * BEFORE the redirect to Stripe. Firing after the fetch resolves risks the
+ * navigation killing the pixel request.
+ */
+export function trackInitiateCheckout(items: TrackedItem[], currency: string) {
+  if (typeof window === "undefined" || items.length === 0) return;
+
+  fbqTrack("InitiateCheckout", metaContent(items, currency));
+
+  gtagEvent("begin_checkout", {
+    currency: currency.toUpperCase(),
+    value: ga4Value(items),
+    items: ga4Items(items),
+  });
+}
+
 /**
  * Fire the WhatsApp-inquiry conversion. Call this the instant a CTA is
  * clicked, before navigation. Safe to call even if analytics isn't set up.
@@ -36,21 +158,17 @@ export function trackWhatsAppClick(location: string) {
 
   // Meta Pixel — "Contact" is the standard event for a WhatsApp/chat inquiry,
   // usable directly as an ad-set optimisation goal.
-  if (typeof window.fbq === "function") {
-    window.fbq("track", "Contact", { cta_location: location });
-  }
-
-  if (typeof window.gtag !== "function") return;
+  fbqTrack("Contact", { cta_location: location });
 
   // Google Ads conversion
   if (GOOGLE_ADS_ID && GOOGLE_ADS_WHATSAPP_LABEL) {
-    window.gtag("event", "conversion", {
+    gtagEvent("conversion", {
       send_to: `${GOOGLE_ADS_ID}/${GOOGLE_ADS_WHATSAPP_LABEL}`,
     });
   }
 
   // GA4 custom event (also useful as a GA4-imported Ads conversion)
-  window.gtag("event", "whatsapp_click", {
+  gtagEvent("whatsapp_click", {
     event_category: "engagement",
     event_label: location,
     cta_location: location,
@@ -73,19 +191,15 @@ export function trackPurchase(opts: {
   const currency = (opts.currency || "myr").toUpperCase();
 
   // Meta Pixel standard Purchase event — value + currency feed ROAS optimisation
-  if (typeof window.fbq === "function") {
-    window.fbq("track", "Purchase", {
-      value,
-      currency,
-      content_type: "product",
-    });
-  }
-
-  if (typeof window.gtag !== "function") return;
+  fbqTrack("Purchase", {
+    value,
+    currency,
+    content_type: "product",
+  });
 
   // Google Ads purchase conversion (with value + currency so bidding can optimise ROAS)
   if (GOOGLE_ADS_ID && GOOGLE_ADS_PURCHASE_LABEL) {
-    window.gtag("event", "conversion", {
+    gtagEvent("conversion", {
       send_to: `${GOOGLE_ADS_ID}/${GOOGLE_ADS_PURCHASE_LABEL}`,
       value,
       currency,
@@ -94,7 +208,7 @@ export function trackPurchase(opts: {
   }
 
   // GA4 standard ecommerce purchase event
-  window.gtag("event", "purchase", {
+  gtagEvent("purchase", {
     transaction_id: opts.transactionId || "",
     value,
     currency,

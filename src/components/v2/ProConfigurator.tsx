@@ -10,7 +10,9 @@ import {
 } from "@/lib/pricing";
 import { addItem } from "@/lib/cart";
 import { WHATSAPP_NUMBER } from "@/lib/site";
-import { trackWhatsAppClick } from "@/lib/analytics";
+import {
+  trackWhatsAppClick, trackViewContent, trackAddToCart, trackInitiateCheckout,
+} from "@/lib/analytics";
 import { BG, SURFACE, SURFACE2, TEXT, SUB, BRASS, DATUM, LINE, ONDARK, ONLIGHT, accentOnDark } from "./theme";
 import { useSwatch, SwatchRail } from "./SwatchProvider";
 
@@ -99,6 +101,16 @@ export default function ProConfigurator() {
   const itemName = `${material === "nappa" ? "Nappa" : "Luxe"} — ${colour.name} — ${coverageLabel}`;
   const cartId = `tier::${material}::${carType}::${effLayer ?? "na"}::${coverage}::${colour.code}::${brand}::${model.trim()}::${year}`;
 
+  // ViewContent — once per mount, the first time the order sheet is actually on
+  // screen with a live price. Declared here (not with the other effects) because
+  // the deps below are defined above this line.
+  const viewed = useRef(false);
+  useEffect(() => {
+    if (!secInView || viewed.current) return;
+    viewed.current = true;
+    trackViewContent({ id: cartId, name: itemName, priceCents: sel.total }, currency);
+  }, [secInView, cartId, itemName, sel.total, currency]);
+
   const newKey = () => (typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()));
   const itemPayload = () => ({
     material, carType, layer: effLayer, coverage, coverageLabel,
@@ -117,6 +129,7 @@ export default function ProConfigurator() {
   const addToCart = () => {
     if (!ready) return requireVehicle();
     addItem({ id: cartId, name: itemName, priceCents: sel.total, currency, meta: { vehicle: `${vehicleLabel} · ${colour.name}`, material, carType, layer: effLayer, coverage, colour: colour.name, colourCode: colour.code, image: colour.image } });
+    trackAddToCart({ id: cartId, name: itemName, priceCents: sel.total }, currency);
     setAdded(true); setTimeout(() => setAdded(false), 1800);
   };
 
@@ -124,6 +137,9 @@ export default function ProConfigurator() {
     if (busy) return;
     if (!ready) return requireVehicle();
     setBusy(true); setErr(false);
+    // Fire before the fetch — the Stripe redirect can cancel in-flight pixel
+    // requests if we wait for the response.
+    trackInitiateCheckout([{ id: cartId, name: itemName, priceCents: sel.total }], currency);
     try {
       const res = await fetch("/api/checkout", {
         method: "POST", headers: { "Content-Type": "application/json" },

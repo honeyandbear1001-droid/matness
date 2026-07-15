@@ -7,6 +7,7 @@ import {
   type CartItem,
 } from "@/lib/cart";
 import { formatPrice } from "@/lib/pricing";
+import { trackInitiateCheckout } from "@/lib/analytics";
 import { WHATSAPP_NUMBER } from "@/lib/site";
 import { BG, SURFACE, SURFACE2, TEXT, SUB, LINE, BRASS, DATUM, ONDARK, ONLIGHT } from "@/components/v2/theme";
 import { useSwatch } from "@/components/v2/SwatchProvider";
@@ -42,6 +43,12 @@ export default function Cart() {
   const checkout = async () => {
     if (items.length === 0 || busy) return;
     setBusy(true); setErr(false);
+    // Fire before the fetch — the Stripe redirect can cancel in-flight pixel
+    // requests if we wait for the response.
+    trackInitiateCheckout(
+      items.map((i) => ({ id: i.id, name: i.name, priceCents: i.priceCents, qty: i.qty })),
+      currency
+    );
     try {
       const idempotencyKey = typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : String(Date.now());
       const res = await fetch("/api/checkout", {
