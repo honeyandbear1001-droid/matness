@@ -19,6 +19,7 @@
 - **Hydration safety:** never read `localStorage` during render. Gate on a `mounted` state set in `useEffect` (see `src/components/Cart.tsx:35-37`).
 - **API routes that touch env-guarded services must be safe no-ops when unconfigured** (mirror `sendEmail()` in `src/lib/email.ts:27-32`).
 - Popup shows on the home route (`/`) only; never on `/admin`, `/thank-you`, `/preview*`.
+- **Portal CSS-var scoping:** the popup renders via `createPortal(..., document.body)`, which is OUTSIDE `page.tsx`'s wrapper `div` — so the scoped `--v2-mono`/`--v2-body`/`--v2-display` vars do NOT resolve there. Use only vars defined on `<html>`: `--font-inter` (sans) and `--font-fraunces` (serif). Do NOT use `var(--v2-mono)` in the popup.
 
 ---
 
@@ -414,7 +415,7 @@ export default function PromoPopup() {
           </svg>
         </button>
 
-        <p className="text-[0.7rem] uppercase tracking-[0.28em]" style={{ color: BRASS, fontFamily: "var(--v2-mono)" }}>
+        <p className="text-[0.7rem] uppercase tracking-[0.28em]" style={{ color: BRASS, fontFamily: "var(--font-inter)" }}>
           Welcome to MATNESS
         </p>
 
@@ -453,7 +454,7 @@ export default function PromoPopup() {
               <button
                 type="submit"
                 className="mt-4 w-full rounded-full px-6 py-3 text-[0.72rem] uppercase tracking-[0.18em] transition-transform hover:-translate-y-0.5"
-                style={{ background: TEXT, color: ONDARK, fontFamily: "var(--v2-mono)" }}
+                style={{ background: TEXT, color: ONDARK, fontFamily: "var(--font-inter)" }}
               >
                 Unlock My Welcome Gift
               </button>
@@ -475,10 +476,10 @@ export default function PromoPopup() {
               className="mt-6 flex w-full items-center justify-between rounded-full px-6 py-3"
               style={{ background: BG, border: `1px dashed ${BRASS}`, color: TEXT }}
             >
-              <span className="text-lg tracking-[0.22em]" style={{ fontFamily: "var(--v2-mono)" }}>
+              <span className="text-lg tracking-[0.22em]" style={{ fontFamily: "var(--font-inter)" }}>
                 {PROMO_CODE}
               </span>
-              <span className="text-[0.68rem] uppercase tracking-[0.16em]" style={{ color: BRASS, fontFamily: "var(--v2-mono)" }}>
+              <span className="text-[0.68rem] uppercase tracking-[0.16em]" style={{ color: BRASS, fontFamily: "var(--font-inter)" }}>
                 {copied ? "Copied!" : "Copy"}
               </span>
             </button>
@@ -486,7 +487,7 @@ export default function PromoPopup() {
               type="button"
               onClick={shopNow}
               className="mt-4 w-full rounded-full px-6 py-3 text-[0.72rem] uppercase tracking-[0.18em] transition-transform hover:-translate-y-0.5"
-              style={{ background: TEXT, color: ONDARK, fontFamily: "var(--v2-mono)" }}
+              style={{ background: TEXT, color: ONDARK, fontFamily: "var(--font-inter)" }}
             >
               Shop now
             </button>
