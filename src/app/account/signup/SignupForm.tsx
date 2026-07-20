@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { createBrowserSupabase } from "@/lib/supabase/client";
-import { SURFACE, TEXT, SUB, DATUM, LINE, BG } from "@/components/v2/theme";
+import { authClient } from "@/lib/auth/client";
+import { TEXT, SUB, DATUM, LINE, BG } from "@/components/v2/theme";
 
 export default function SignupForm() {
   const router = useRouter();
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -16,10 +17,9 @@ export default function SignupForm() {
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const supabase = createBrowserSupabase();
-    const { error: signUpError } = await supabase.auth.signUp({ email, password });
+    const { error: signUpError } = await authClient.signUp.email({ email, name, password });
     if (signUpError) {
-      setError(signUpError.message);
+      setError(signUpError.message ?? "Something went wrong. Please try again.");
       setBusy(false);
       return;
     }
@@ -34,13 +34,23 @@ export default function SignupForm() {
   return (
     <form onSubmit={submit} className="mt-8 w-full max-w-xs" noValidate>
       <input
+        type="text"
+        required
+        autoComplete="name"
+        placeholder="Full name"
+        value={name}
+        onChange={(e) => setName(e.target.value)}
+        className="w-full rounded-xl px-4 py-3.5 text-sm outline-none"
+        style={input}
+      />
+      <input
         type="email"
         required
         autoComplete="email"
         placeholder="Email address"
         value={email}
         onChange={(e) => setEmail(e.target.value)}
-        className="w-full rounded-xl px-4 py-3.5 text-sm outline-none"
+        className="mt-3 w-full rounded-xl px-4 py-3.5 text-sm outline-none"
         style={input}
       />
       <input
