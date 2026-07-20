@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Instrument_Serif, Hanken_Grotesk } from "next/font/google";
-import { createServerSupabase } from "@/lib/supabase/server";
+import { auth } from "@/lib/auth/server";
 import { getProfile } from "@/lib/profiles";
 import { BG, TEXT, SUB } from "@/components/v2/theme";
 import AccountNav from "../AccountNav";
@@ -17,10 +17,8 @@ export const metadata: Metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function ProfilePage() {
-  const supabase = await createServerSupabase();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { data: session } = await auth.getSession();
+  const user = session?.user;
   if (!user) redirect("/account/login");
 
   const profile = await getProfile(user.id);

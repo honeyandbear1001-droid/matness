@@ -4,7 +4,7 @@
 
 **Goal:** Replace the never-configured Supabase backend (Auth + Postgres) for the customer-accounts-orders feature with Neon Postgres + Neon Managed Better Auth, already provisioned via the Vercel Marketplace (`neon-carmine-castle`, connected to the `matness` Vercel project, env vars present in all three environments).
 
-**Architecture:** `src/lib/orders.ts` and `src/lib/profiles.ts` keep their exact current exported function signatures — only their internals change, from PostgREST-over-`fetch` to parameterized SQL via `@neondatabase/serverless`'s `neon()` tagged template. This means `/admin`, the webhook, and every order page need zero changes. Auth swaps from `@supabase/supabase-js`/`@supabase/ssr` to `@neondatabase/auth`: a single `auth` server instance (from `createNeonAuth()`) provides `auth.middleware()`, `auth.handler()` (mounted at a new `/api/auth/[...all]` catch-all route), and `auth.getSession()` (replaces `createServerSupabase().auth.getUser()` everywhere); a single `authClient` (from `createAuthClient()`) provides the client-side calls (`signUp.email`, `signIn.email`, `changePassword`, `requestPasswordReset`, `resetPassword`, `signOut`) that the existing custom-styled forms call instead of the old Supabase equivalents. `orders.customer_id`/`profiles.id` repoint from `auth.users(id)` to `neon_auth."user"(id)` — confirmed live via `psql` against the actual provisioned database (uuid PK, unique email), not guessed.
+**Architecture:** `src/lib/orders.ts` and `src/lib/profiles.ts` keep their exact current exported function signatures — only their internals change, from PostgREST-over-`fetch` to parameterized SQL via `@neondatabase/serverless`'s `neon()` tagged template. This means `/admin`, the webhook, and every order page need zero changes. Auth swaps from `@supabase/supabase-js`/`@supabase/ssr` to `@neondatabase/auth`: a single `auth` server instance (from `createNeonAuth()`) provides `auth.middleware()`, `auth.handler()` (mounted at a new `/api/auth/[...path]` catch-all route), and `auth.getSession()` (replaces `createServerSupabase().auth.getUser()` everywhere); a single `authClient` (from `createAuthClient()`) provides the client-side calls (`signUp.email`, `signIn.email`, `changePassword`, `requestPasswordReset`, `resetPassword`, `signOut`) that the existing custom-styled forms call instead of the old Supabase equivalents. `orders.customer_id`/`profiles.id` repoint from `auth.users(id)` to `neon_auth."user"(id)` — confirmed live via `psql` against the actual provisioned database (uuid PK, unique email), not guessed.
 
 **Tech Stack:** Next.js 15 App Router, React 19, TypeScript, Tailwind v3, Bun. New dependency pair: `@neondatabase/auth` + `@neondatabase/serverless`, replacing `@supabase/supabase-js` + `@supabase/ssr` one-for-one. Everything else (Stripe, Resend) stays zero-SDK REST, unchanged.
 
@@ -261,6 +261,10 @@ Replaces the hand-rolled `@supabase/ssr` cookie-forwarding middleware (including
 
 - [ ] **Step 1: Replace the entire file**
 
+**Correction (found during implementation, verified against the installed package's source — `dist/next/server/index.mjs`):** `auth.middleware()`'s public config only accepts `loginUrl`; the routes it treats as public are a hardcoded internal `SKIP_ROUTES` list built around Better Auth's OWN default route names (`/auth/sign-in`, `/auth/sign-up`, `/auth/forgot-password`, `/api/auth`, ...) — it has no way to allow-list this app's custom paths (`/account/signup`, `/account/forgot-password`, `/account/reset-password`). `checkSessionRequired()` only special-cases `pathname.startsWith(loginUrl)` beyond that hardcoded list. Combined with the broad matcher below, this would have gated the **entire site** (home, product pages, everything) behind login for signed-out visitors, and still redirected our own signup/forgot-password/reset-password pages — a severe regression, not a refinement.
+
+**Fix:** don't run Better Auth's middleware on any route except the two page trees that actually require auth. Since the matcher controls which requests even invoke the middleware function at all, routes outside it are never touched — `/account/login`, `/account/signup`, `/account/forgot-password`, `/account/reset-password`, and the rest of the site are simply never routed through this middleware, so `SKIP_ROUTES`'s limitations become irrelevant for them.
+
 ```ts
 // src/middleware.ts
 import { auth } from "@/lib/auth/server";
@@ -268,11 +272,9 @@ import { auth } from "@/lib/auth/server";
 export default auth.middleware({ loginUrl: "/account/login" });
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  matcher: ["/account/orders/:path*", "/account/profile/:path*"],
 };
 ```
-
-Note the matcher is intentionally broader than the old `/account/:path*` — this is Better Auth's own documented pattern (it needs to run on every route to keep the session cookie fresh, and internally only *redirects* on protected routes; it doesn't block public pages). Verify this doesn't unexpectedly gate non-account routes in Step 4's manual check.
 
 - [ ] **Step 2: Typecheck**
 
@@ -289,10 +291,13 @@ Expected: succeeds; `ƒ Middleware` line appears in the route summary (matches t
 With `bun run dev` running:
 ```bash
 curl -s -o /dev/null -w 'home -> %{http_code}\n' http://localhost:3000/
-curl -s -o /dev/null -w 'account/orders (signed out) -> %{http_code} %{redirect_url}\n' http://localhost:3000/account/orders
 curl -s -o /dev/null -w 'account/login -> %{http_code}\n' http://localhost:3000/account/login
+curl -s -o /dev/null -w 'account/signup -> %{http_code}\n' http://localhost:3000/account/signup
+curl -s -o /dev/null -w 'account/forgot-password -> %{http_code}\n' http://localhost:3000/account/forgot-password
+curl -s -o /dev/null -w 'account/orders (signed out) -> %{http_code} %{redirect_url}\n' http://localhost:3000/account/orders
+curl -s -o /dev/null -w 'account/profile (signed out) -> %{http_code} %{redirect_url}\n' http://localhost:3000/account/profile
 ```
-Expected: home `200` (not redirected), `/account/orders` redirects to `/account/login` (not a 500 — Task 5's route doesn't exist yet at this point in the plan, so if this 500s instead of redirecting, STOP and report — it would mean `auth.middleware()` itself needs the handler route to exist first; re-read the error and escalate rather than guessing a fix), `/account/login` itself loads (`200`, since it's implicitly public — Better Auth's middleware doesn't require an explicit public-path list the way the old code did, since it only enforces auth on routes YOUR app explicitly protects via `auth.getSession()` checks inside those pages, not via the middleware's redirect alone — the middleware here is doing session *refresh*, not enforcement; enforcement is still each page's own `if (!user) redirect(...)` check inherited from before). If `/account/login` 500s for the same "route doesn't exist yet" reason as above, note it and continue — Task 5 resolves it.
+Expected: `home`, `account/login`, `account/signup`, `account/forgot-password` all `200` (never touched by this middleware — the matcher doesn't include them). `/account/orders` and `/account/profile` redirect (`307`/`302`) to `/account/login` — this may 500 instead of redirecting if it needs the `/api/auth/[...path]` route (Task 5) to exist first; if so, STOP and report rather than guessing a fix — re-read the error to confirm that's genuinely the cause before concluding it's expected.
 
 - [ ] **Step 5: Commit**
 
@@ -303,12 +308,12 @@ git commit -m "feat: replace hand-rolled Supabase middleware with auth.middlewar
 
 ---
 
-### Task 5: Auth API catch-all route (`src/app/api/auth/[...all]/route.ts`)
+### Task 5: Auth API catch-all route (`src/app/api/auth/[...path]/route.ts`)
 
 New file — did not exist under the Supabase implementation. Mounts Better Auth's request handler, which every `authClient` call (Task 3) talks to same-origin.
 
 **Files:**
-- Create: `src/app/api/auth/[...all]/route.ts`
+- Create: `src/app/api/auth/[...path]/route.ts`
 
 **Interfaces:**
 - Consumes: `auth` from `@/lib/auth/server` (Task 2).
@@ -317,7 +322,7 @@ New file — did not exist under the Supabase implementation. Mounts Better Auth
 - [ ] **Step 1: Create the route**
 
 ```ts
-// src/app/api/auth/[...all]/route.ts
+// src/app/api/auth/[...path]/route.ts
 import { auth } from "@/lib/auth/server";
 
 export const { GET, POST, PUT, DELETE, PATCH } = auth.handler();
@@ -331,7 +336,7 @@ Expected: no errors from this file.
 - [ ] **Step 3: Build**
 
 Run: `bun run build`
-Expected: succeeds; `/api/auth/[...all]` appears in the route list.
+Expected: succeeds; `/api/auth/[...path]` appears in the route list.
 
 - [ ] **Step 4: Manual check — re-run Task 4's curl checks now that this route exists**
 
@@ -346,7 +351,7 @@ Expected: `/account/orders` still redirects (302/307) to `/account/login` since 
 
 ```bash
 git add src/app/api/auth/
-git commit -m "feat: mount Neon Auth's request handler at /api/auth/[...all]"
+git commit -m "feat: mount Neon Auth's request handler at /api/auth/[...path]"
 ```
 
 ---
@@ -1177,6 +1182,8 @@ git commit -m "feat: reset-password reads token from URL, calls authClient.reset
 
 `changePassword` requires the current password (unlike Supabase's `updateUser`) — add that field. `signOut` swaps to the new client.
 
+**Correction (found during Task 12's live testing, applies here too):** none of the `authClient.*` calls added in Tasks 9–12 are wrapped in `try/catch`. Live browser testing found that when `authClient.signIn.email` fails, it can throw rather than resolve with `{error}` in at least some real-browser scenarios — with no `try/catch`, the `busy`/`pwBusy` state never resets, so the UI hangs on its loading label forever with no error shown. `changePassword` below is written WITH the required `try/catch` from the start (unlike Tasks 9–12, which are being fixed in a separate follow-up commit before this task runs) — do not remove it.
+
 **Files:**
 - Modify: `src/app/account/profile/ProfileForm.tsx`
 - Modify: `src/app/account/AccountNav.tsx`
@@ -1205,12 +1212,17 @@ Replace the `changePassword` function:
     e.preventDefault();
     setPwBusy(true);
     setPwMsg(null);
-    const { error } = await authClient.changePassword({ newPassword, currentPassword });
-    setPwBusy(false);
-    setPwMsg(error ? (error.message ?? "Could not update password.") : "Password updated.");
-    if (!error) {
-      setNewPassword("");
-      setCurrentPassword("");
+    try {
+      const { error } = await authClient.changePassword({ newPassword, currentPassword });
+      setPwBusy(false);
+      setPwMsg(error ? (error.message ?? "Could not update password.") : "Password updated.");
+      if (!error) {
+        setNewPassword("");
+        setCurrentPassword("");
+      }
+    } catch {
+      setPwBusy(false);
+      setPwMsg("Could not update password. Please try again.");
     }
   };
 ```
@@ -1246,7 +1258,11 @@ Replace the `signOut` function body:
 
 ```tsx
   const signOut = async () => {
-    await authClient.signOut();
+    try {
+      await authClient.signOut();
+    } catch {
+      // best-effort — still navigate home even if the sign-out call itself fails
+    }
     router.push("/");
     router.refresh();
   };
@@ -1482,7 +1498,7 @@ No commit for this task (verification only). Write a summary of what was tested 
 
 ## Self-Review Notes
 
-- **Spec coverage:** every file-by-file replacement item from `2026-07-20-neon-migration-design.md`'s table is covered: `orders.ts`/`profiles.ts` (Tasks 7–8, exact signatures preserved), `src/lib/supabase/*` → `src/lib/auth/*` (Tasks 2, 3, 6), `middleware.ts` (Task 4), every `/account/*` form (Tasks 9–13), both `/api/account/*` routes (Task 15 — `profile` and `link-guest-orders`), `.env.example`/schema (Task 1). The new `/api/auth/[...all]` route (not in the original Supabase file list, since it didn't exist under that architecture) is Task 5.
+- **Spec coverage:** every file-by-file replacement item from `2026-07-20-neon-migration-design.md`'s table is covered: `orders.ts`/`profiles.ts` (Tasks 7–8, exact signatures preserved), `src/lib/supabase/*` → `src/lib/auth/*` (Tasks 2, 3, 6), `middleware.ts` (Task 4), every `/account/*` form (Tasks 9–13), both `/api/account/*` routes (Task 15 — `profile` and `link-guest-orders`), `.env.example`/schema (Task 1). The new `/api/auth/[...path]` route (not in the original Supabase file list, since it didn't exist under that architecture) is Task 5.
 - **Preserved correctness properties, explicitly re-verified per task:** insert-only idempotency (Task 7, both in the rewritten code and its Step 3 manual check reasoning); exact-match email linking (Task 7's rewrite + doc comment, Task 16 Step 3's live end-to-end proof); the ownership 404-on-any-mismatch property on `/account/orders/[id]` (Task 14 Step 3, explicitly calls out that only the session source changed).
 - **No placeholders:** every code block is complete, copy-pasteable. The one explicitly-deferred-to-implementation item from the design doc (Better Auth's exact client method names) was resolved BEFORE writing this plan by installing the real package and reading its type definitions — Global Constraints documents the confirmed names, and no task says "TBD" or "confirm this later."
 - **Type consistency:** `auth` (Task 2) is the exact name imported in Tasks 4, 5, 14, 15. `authClient` (Task 3) is the exact name imported in Tasks 9–13. `OrderRow`/`OrderStatus`/`OrderItemSnapshot` (Task 7) and `ProfileRow`/`ShippingAddress` (Task 8) are unchanged from the pre-migration code, so no downstream file needs updated type imports.

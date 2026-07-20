@@ -1,24 +1,22 @@
--- MATNESS accounts + orders schema.
--- Run once in the NEW Supabase project's SQL editor (Dashboard -> SQL Editor).
--- This is a different project from the legacy matness.co pricing project —
--- do not run this against that one.
+-- MATNESS orders + profiles schema (Neon).
+-- Run once against the live database (this project's Neon Auth already
+-- provides the neon_auth.* tables — never create or modify those here).
 
 create table public.profiles (
-  id uuid primary key references auth.users(id) on delete cascade,
+  id uuid primary key references neon_auth."user"(id) on delete cascade,
   name text,
   phone text,
   shipping_address jsonb,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
-alter table public.profiles enable row level security;
--- No policies defined on purpose: RLS default-denies anon/authenticated
--- access via PostgREST. Only the service-role key (used server-side in
--- src/lib/profiles.ts) can read or write, which bypasses RLS entirely.
+-- No RLS / policies: this app never queries Postgres directly from the
+-- client. Every read/write goes through server-only code (API routes,
+-- Server Components) using DATABASE_URL, which is never exposed client-side.
 
 create table public.orders (
   id text primary key, -- Stripe checkout session id (cs_...)
-  customer_id uuid references auth.users(id) on delete set null,
+  customer_id uuid references neon_auth."user"(id) on delete set null,
   guest_email text not null,
   customer_name text,
   customer_phone text,
@@ -37,8 +35,6 @@ create table public.orders (
   shipped_at timestamptz,
   confirmation_email_at timestamptz
 );
-alter table public.orders enable row level security;
--- Same as above: no policies, service-role-only access via src/lib/orders.ts.
 
 create index orders_customer_id_idx on public.orders (customer_id);
 create index orders_guest_email_idx on public.orders (lower(guest_email));

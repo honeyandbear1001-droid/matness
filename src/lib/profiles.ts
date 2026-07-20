@@ -1,5 +1,7 @@
 // src/lib/profiles.ts
-/* Profiles table — same zero-SDK REST pattern as src/lib/orders.ts. */
+/* Profiles table — same @neondatabase/serverless pattern as src/lib/orders.ts. */
+
+import { neon } from "@neondatabase/serverless";
 
 export type ShippingAddress = {
   line1?: string;
@@ -17,34 +19,18 @@ export type ProfileRow = {
   shipping_address: ShippingAddress | null;
 };
 
-function baseUrl(): string | null {
-  return process.env.NEXT_PUBLIC_ACCOUNTS_SUPABASE_URL || null;
-}
-
-function serviceKey(): string | null {
-  return process.env.ACCOUNTS_SUPABASE_SERVICE_ROLE_KEY || null;
-}
-
-function restHeaders(extra?: Record<string, string>): Record<string, string> {
-  const key = serviceKey()!;
-  return {
-    apikey: key,
-    Authorization: `Bearer ${key}`,
-    "Content-Type": "application/json",
-    ...extra,
-  };
+function db() {
+  const url = process.env.DATABASE_URL;
+  if (!url) return null;
+  return neon(url);
 }
 
 export async function getProfile(userId: string): Promise<ProfileRow | null> {
-  if (!baseUrl() || !serviceKey()) return null;
+  const sql = db();
+  if (!sql) return null;
   try {
-    const res = await fetch(
-      `${baseUrl()}/rest/v1/profiles?id=eq.${encodeURIComponent(userId)}&select=*`,
-      { headers: restHeaders(), cache: "no-store" }
-    );
-    if (!res.ok) return null;
-    const rows = (await res.json()) as ProfileRow[];
-    return rows[0] ?? null;
+    const rows = await sql`select * from public.profiles where id = ${userId} limit 1`;
+    return (rows[0] as ProfileRow | undefined) ?? null;
   } catch {
     return null;
   }
@@ -55,14 +41,22 @@ export async function upsertProfile(
   userId: string,
   patch: { name?: string; phone?: string; shipping_address?: ShippingAddress }
 ): Promise<boolean> {
-  if (!baseUrl() || !serviceKey()) return false;
+  const sql = db();
+  if (!sql) return false;
   try {
-    const res = await fetch(`${baseUrl()}/rest/v1/profiles`, {
-      method: "POST",
-      headers: restHeaders({ Prefer: "resolution=merge-duplicates" }),
-      body: JSON.stringify([{ id: userId, ...patch, updated_at: new Date().toISOString() }]),
-    });
-    return res.ok;
+    await sql`
+      insert into public.profiles (id, name, phone, shipping_address, updated_at)
+      values (
+        ${userId}, ${patch.name ?? null}, ${patch.phone ?? null},
+        ${patch.shipping_address ? JSON.stringify(patch.shipping_address) : null}::jsonb, now()
+      )
+      on conflict (id) do update set
+        name = coalesce(excluded.name, public.profiles.name),
+        phone = coalesce(excluded.phone, public.profiles.phone),
+        shipping_address = coalesce(excluded.shipping_address, public.profiles.shipping_address),
+        updated_at = now()
+    `;
+    return true;
   } catch {
     return false;
   }
