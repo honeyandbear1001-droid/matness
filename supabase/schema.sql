@@ -20,6 +20,8 @@ create table public.orders (
   id text primary key, -- Stripe checkout session id (cs_...)
   customer_id uuid references auth.users(id) on delete set null,
   guest_email text not null,
+  customer_name text,
+  customer_phone text,
   status text not null default 'processing'
     check (status in ('processing', 'shipped', 'delivered', 'cancelled')),
   amount_total_cents integer not null default 0,

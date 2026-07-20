@@ -20,6 +20,8 @@ export type OrderRow = {
   id: string;
   customer_id: string | null;
   guest_email: string;
+  customer_name: string | null;
+  customer_phone: string | null;
   status: OrderStatus;
   amount_total_cents: number;
   currency: string;
@@ -110,6 +112,8 @@ export async function upsertOrderFromSession(
       id: session.id,
       customer_id: customerId,
       guest_email: email.toLowerCase(),
+      customer_name: session.customer_details?.name ?? null,
+      customer_phone: session.customer_details?.phone ?? null,
       status: "processing" as const,
       amount_total_cents: session.amount_total ?? 0,
       currency: (session.currency || "myr").toLowerCase(),

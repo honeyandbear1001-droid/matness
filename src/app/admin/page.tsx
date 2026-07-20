@@ -5,7 +5,7 @@ import Image from "next/image";
 import { Instrument_Serif, Hanken_Grotesk } from "next/font/google";
 import { ADMIN_COOKIE, verifySessionValue } from "@/lib/adminAuth";
 import { listCompletedSessions, shippingDetails, type StripeSession, type StripeAddress } from "@/lib/stripe";
-import { listOrdersForAdmin, type OrderRow } from "@/lib/orders";
+import { listOrdersForAdmin, ordersConfigured, type OrderRow } from "@/lib/orders";
 import { BG, SURFACE, SURFACE2, TEXT, SUB, BRASS, DATUM, LINE, accentOnDark } from "@/components/v2/theme";
 
 const display = Instrument_Serif({ subsets: ["latin"], weight: "400", display: "swap" });
@@ -69,7 +69,9 @@ function fromOrderRow(o: OrderRow): AdminOrder {
     status: o.status === "shipped" || o.status === "delivered" ? "shipped" : "to_fulfil",
     amountTotal: o.amount_total_cents,
     currency: o.currency,
+    customerName: o.customer_name ?? undefined,
     customerEmail: o.guest_email,
+    customerPhone: o.customer_phone ?? undefined,
     shipName: ship?.name ?? null,
     shipAddress: ship?.address,
     items: o.items.map((i) => ({ description: i.description, quantity: i.quantity, amountTotal: i.amount_total, currency: i.currency })),
@@ -435,6 +437,13 @@ export default async function AdminOrders({
           <p className="mt-6 rounded-xl px-4 py-3 text-sm" style={{ border: `1px solid ${LINE}`, color: SUB }}>
             STRIPE_SECRET_KEY is not set — payment-pending orders can&rsquo;t be checked, and no new
             Stripe checkouts can be created. Existing orders from the database above still show.
+          </p>
+        )}
+        {!ordersConfigured() && (
+          <p className="mt-6 rounded-xl px-4 py-3 text-sm" style={{ border: `1px solid ${LINE}`, color: SUB }}>
+            The orders database isn&rsquo;t configured — no orders can be shown. Set{" "}
+            <span style={{ color: TEXT }}>NEXT_PUBLIC_ACCOUNTS_SUPABASE_URL</span> /{" "}
+            <span style={{ color: TEXT }}>ACCOUNTS_SUPABASE_SERVICE_ROLE_KEY</span> to fix this.
           </p>
         )}
 
