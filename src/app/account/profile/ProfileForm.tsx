@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { createBrowserSupabase } from "@/lib/supabase/client";
+import { authClient } from "@/lib/auth/client";
 import type { ShippingAddress } from "@/lib/profiles";
 import { BG, TEXT, SUB, DATUM, LINE, BRASS } from "@/components/v2/theme";
 
@@ -17,6 +17,7 @@ export default function ProfileForm({ initial }: Props) {
   const [busy, setBusy] = useState(false);
 
   const [newPassword, setNewPassword] = useState("");
+  const [currentPassword, setCurrentPassword] = useState("");
   const [pwBusy, setPwBusy] = useState(false);
   const [pwMsg, setPwMsg] = useState<string | null>(null);
 
@@ -40,11 +41,18 @@ export default function ProfileForm({ initial }: Props) {
     e.preventDefault();
     setPwBusy(true);
     setPwMsg(null);
-    const supabase = createBrowserSupabase();
-    const { error } = await supabase.auth.updateUser({ password: newPassword });
-    setPwBusy(false);
-    setPwMsg(error ? error.message : "Password updated.");
-    if (!error) setNewPassword("");
+    try {
+      const { error } = await authClient.changePassword({ newPassword, currentPassword });
+      setPwBusy(false);
+      setPwMsg(error ? (error.message ?? "Could not update password.") : "Password updated.");
+      if (!error) {
+        setNewPassword("");
+        setCurrentPassword("");
+      }
+    } catch {
+      setPwBusy(false);
+      setPwMsg("Could not update password. Please try again.");
+    }
   };
 
   return (
@@ -75,6 +83,14 @@ export default function ProfileForm({ initial }: Props) {
         <p style={label}>Change password</p>
         <input
           type="password"
+          placeholder="Current password"
+          value={currentPassword}
+          onChange={(e) => setCurrentPassword(e.target.value)}
+          className="mt-3 w-full max-w-xs rounded-lg px-4 py-3 text-sm outline-none"
+          style={input}
+        />
+        <input
+          type="password"
           minLength={8}
           placeholder="New password (min. 8 characters)"
           value={newPassword}
@@ -83,7 +99,7 @@ export default function ProfileForm({ initial }: Props) {
           style={input}
         />
         <div className="mt-3">
-          <button type="submit" disabled={pwBusy || newPassword.length < 8} className="rounded-full px-6 py-2.5 text-[0.68rem] uppercase tracking-[0.18em] disabled:opacity-50" style={{ border: `1px solid ${LINE}`, color: TEXT }}>
+          <button type="submit" disabled={pwBusy || newPassword.length < 8 || currentPassword.length === 0} className="rounded-full px-6 py-2.5 text-[0.68rem] uppercase tracking-[0.18em] disabled:opacity-50" style={{ border: `1px solid ${LINE}`, color: TEXT }}>
             {pwBusy ? "Updating…" : "Update password"}
           </button>
           {pwMsg && (

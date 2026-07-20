@@ -3,15 +3,18 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
-import { createBrowserSupabase } from "@/lib/supabase/client";
+import { authClient } from "@/lib/auth/client";
 import { LINE, SUB, TEXT, accentOnDark } from "@/components/v2/theme";
 
 export default function AccountNav({ active }: { active: "orders" | "profile" }) {
   const router = useRouter();
 
   const signOut = async () => {
-    const supabase = createBrowserSupabase();
-    await supabase.auth.signOut();
+    try {
+      await authClient.signOut();
+    } catch {
+      // best-effort — still navigate home even if the sign-out call itself fails
+    }
     router.push("/");
     router.refresh();
   };
