@@ -9,6 +9,7 @@ import {
 import { formatPrice } from "@/lib/pricing";
 import { trackInitiateCheckout } from "@/lib/analytics";
 import { WHATSAPP_NUMBER } from "@/lib/site";
+import { PROMO_CODE, PROMO_LS } from "@/lib/promo";
 import { BG, SURFACE, SURFACE2, TEXT, SUB, LINE, BRASS, DATUM, ONDARK, ONLIGHT } from "@/components/v2/theme";
 import { useSwatch } from "@/components/v2/SwatchProvider";
 
@@ -50,10 +51,12 @@ export default function Cart() {
       currency
     );
     try {
+      const promo =
+        localStorage.getItem(PROMO_LS.armed) === "1" ? PROMO_CODE : undefined;
       const idempotencyKey = typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : String(Date.now());
       const res = await fetch("/api/checkout", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ currency, idempotencyKey, items: items.map((i) => ({
+        body: JSON.stringify({ currency, idempotencyKey, promo, items: items.map((i) => ({
           material: i.meta.material, carType: i.meta.carType, layer: i.meta.layer,
           coverage: i.meta.coverage, vehicle: i.meta.vehicle, name: i.name, qty: i.qty,
           colour: i.meta.colour, colourCode: i.meta.colourCode, image: i.meta.image,
