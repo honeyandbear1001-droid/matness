@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { createBrowserSupabase } from "@/lib/supabase/client";
+import { authClient } from "@/lib/auth/client";
 import { BG, TEXT, SUB, LINE, accentOnDark } from "@/components/v2/theme";
 
 export default function ForgotPasswordPage() {
@@ -14,8 +14,8 @@ export default function ForgotPasswordPage() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
-    const supabase = createBrowserSupabase();
-    await supabase.auth.resetPasswordForEmail(email, {
+    await authClient.requestPasswordReset({
+      email,
       redirectTo: `${window.location.origin}/account/reset-password`,
     });
     // Always show the same success state, whether or not the email exists —
