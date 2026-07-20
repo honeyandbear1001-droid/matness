@@ -121,6 +121,9 @@ export async function POST(req: Request) {
     } else {
       params.set("allow_promotion_codes", "true"); // buyer can type MATNESS100
     }
+    if (promoId && body.promo === PROMO_CODE) {
+      params.set("metadata[promo_code]", PROMO_CODE);
+    }
 
     // Payment methods are left to the Dashboard: omitting payment_method_types
     // makes Stripe auto-offer every method that's *activated* and eligible for
