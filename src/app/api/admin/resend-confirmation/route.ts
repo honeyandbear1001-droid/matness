@@ -3,6 +3,7 @@ import { cookies } from "next/headers";
 import { ADMIN_COOKIE, verifySessionValue } from "@/lib/adminAuth";
 import { getCheckoutSession, paymentIntentId, setPaymentIntentMeta } from "@/lib/stripe";
 import { orderConfirmationEmail, sendEmail } from "@/lib/email";
+import { markConfirmationEmailSent } from "@/lib/orders";
 
 export const runtime = "nodejs";
 
@@ -30,5 +31,6 @@ export async function POST(req: Request) {
 
   const pi = paymentIntentId(session);
   if (pi) await setPaymentIntentMeta(pi, { confirmation_email_at: new Date().toISOString() });
+  await markConfirmationEmailSent(sessionId);
   return back(`confirmed=${encodeURIComponent(ref)}`);
 }
