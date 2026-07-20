@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import Link from "next/link";
 import { Instrument_Serif, Hanken_Grotesk } from "next/font/google";
-import { createServerSupabase } from "@/lib/supabase/server";
+import { auth } from "@/lib/auth/server";
 import { listOrdersForCustomer } from "@/lib/orders";
 import { BG, TEXT, SUB, SURFACE, LINE, BRASS, DATUM, accentOnDark } from "@/components/v2/theme";
 import AccountNav from "../AccountNav";
@@ -32,10 +32,8 @@ const STATUS_LABEL: Record<string, string> = {
 };
 
 export default async function OrdersPage() {
-  const supabase = await createServerSupabase();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { data: session } = await auth.getSession();
+  const user = session?.user;
   if (!user) redirect("/account/login");
 
   const orders = await listOrdersForCustomer(user.id);
