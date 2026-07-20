@@ -1,9 +1,9 @@
 // src/lib/orders.ts
-/* Orders table — plain REST against the NEW accounts/orders Supabase project's
- * PostgREST endpoint, using the service-role key (bypasses RLS by design — see
- * supabase/schema.sql, which defines no policies). Same zero-SDK approach as
- * src/lib/stripe.ts. NEVER import this with the anon key or from client code. */
+/* Orders table — parameterized SQL against the Neon Postgres database via
+ * @neondatabase/serverless. NEVER import this from client code (DATABASE_URL
+ * is server-only). */
 
+import { neon } from "@neondatabase/serverless";
 import type { StripeSession } from "@/lib/stripe";
 import { shippingDetails, paymentIntentId } from "@/lib/stripe";
 
@@ -37,43 +37,26 @@ export type OrderRow = {
   confirmation_email_at: string | null;
 };
 
-function baseUrl(): string | null {
-  return process.env.NEXT_PUBLIC_ACCOUNTS_SUPABASE_URL || null;
-}
-
-function serviceKey(): string | null {
-  return process.env.ACCOUNTS_SUPABASE_SERVICE_ROLE_KEY || null;
+function db() {
+  const url = process.env.DATABASE_URL;
+  if (!url) return null;
+  return neon(url);
 }
 
 export function ordersConfigured(): boolean {
-  return !!(baseUrl() && serviceKey());
+  return !!process.env.DATABASE_URL;
 }
 
-function restHeaders(extra?: Record<string, string>): Record<string, string> {
-  const key = serviceKey()!;
-  return {
-    apikey: key,
-    Authorization: `Bearer ${key}`,
-    "Content-Type": "application/json",
-    ...extra,
-  };
-}
-
-/** Look up an existing account by email via the GoTrue admin API. Used to
- * auto-link a paid order to an account that already exists at checkout time. */
+/** Look up an existing account by email in neon_auth.user. Used to auto-link
+ * a paid order to an account that already exists at checkout time. */
 export async function findAuthUserIdByEmail(email: string): Promise<string | null> {
-  if (!ordersConfigured()) return null;
+  const sql = db();
+  if (!sql) return null;
   try {
-    const res = await fetch(
-      `${baseUrl()}/auth/v1/admin/users?email=${encodeURIComponent(email)}`,
-      { headers: restHeaders(), cache: "no-store" }
-    );
-    if (!res.ok) return null;
-    const data = (await res.json()) as { users?: { id: string; email?: string }[] };
-    const match = (data.users ?? []).find(
-      (u) => (u.email || "").toLowerCase() === email.toLowerCase()
-    );
-    return match?.id ?? null;
+    const rows = await sql`
+      select id from neon_auth."user" where lower(email) = lower(${email}) limit 1
+    `;
+    return (rows[0] as { id: string } | undefined)?.id ?? null;
   } catch {
     return null;
   }
@@ -86,19 +69,14 @@ export async function upsertOrderFromSession(
   session: StripeSession,
   promoCode: string | null
 ): Promise<boolean> {
-  if (!ordersConfigured()) return false;
+  const sql = db();
+  if (!sql) return false;
   const email = session.customer_details?.email;
   if (!email || !session.id) return false;
 
   try {
-    const existing = await fetch(
-      `${baseUrl()}/rest/v1/orders?id=eq.${encodeURIComponent(session.id)}&select=id`,
-      { headers: restHeaders(), cache: "no-store" }
-    );
-    if (existing.ok) {
-      const rows = (await existing.json()) as { id: string }[];
-      if (rows.length > 0) return true; // already recorded — idempotent no-op
-    }
+    const existing = await sql`select id from public.orders where id = ${session.id} limit 1`;
+    if (existing.length > 0) return true; // already recorded — idempotent no-op
 
     const customerId = await findAuthUserIdByEmail(email);
     const items: OrderItemSnapshot[] = (session.line_items?.data ?? []).map((li) => ({
@@ -108,27 +86,20 @@ export async function upsertOrderFromSession(
       currency: (li.currency || session.currency || "myr").toLowerCase(),
     }));
 
-    const row = {
-      id: session.id,
-      customer_id: customerId,
-      guest_email: email.toLowerCase(),
-      customer_name: session.customer_details?.name ?? null,
-      customer_phone: session.customer_details?.phone ?? null,
-      status: "processing" as const,
-      amount_total_cents: session.amount_total ?? 0,
-      currency: (session.currency || "myr").toLowerCase(),
-      items,
-      shipping: shippingDetails(session),
-      promo_code: promoCode,
-      stripe_payment_intent_id: paymentIntentId(session),
-    };
-
-    const res = await fetch(`${baseUrl()}/rest/v1/orders`, {
-      method: "POST",
-      headers: restHeaders(),
-      body: JSON.stringify([row]),
-    });
-    return res.ok;
+    await sql`
+      insert into public.orders (
+        id, customer_id, guest_email, customer_name, customer_phone, status,
+        amount_total_cents, currency, items, shipping, promo_code,
+        stripe_payment_intent_id
+      ) values (
+        ${session.id}, ${customerId}, ${email.toLowerCase()},
+        ${session.customer_details?.name ?? null}, ${session.customer_details?.phone ?? null},
+        'processing', ${session.amount_total ?? 0}, ${(session.currency || "myr").toLowerCase()},
+        ${JSON.stringify(items)}::jsonb, ${JSON.stringify(shippingDetails(session))}::jsonb,
+        ${promoCode}, ${paymentIntentId(session)}
+      )
+    `;
+    return true;
   } catch (e) {
     console.error("[orders] upsertOrderFromSession failed", e);
     return false;
@@ -137,29 +108,24 @@ export async function upsertOrderFromSession(
 
 /** Newest-first, for /admin. */
 export async function listOrdersForAdmin(limit = 100): Promise<OrderRow[]> {
-  if (!ordersConfigured()) return [];
+  const sql = db();
+  if (!sql) return [];
   try {
-    const res = await fetch(
-      `${baseUrl()}/rest/v1/orders?select=*&order=created_at.desc&limit=${limit}`,
-      { headers: restHeaders(), cache: "no-store" }
-    );
-    if (!res.ok) return [];
-    return (await res.json()) as OrderRow[];
+    const rows = await sql`
+      select * from public.orders order by created_at desc limit ${limit}
+    `;
+    return rows as OrderRow[];
   } catch {
     return [];
   }
 }
 
 export async function getOrderById(id: string): Promise<OrderRow | null> {
-  if (!ordersConfigured()) return null;
+  const sql = db();
+  if (!sql) return null;
   try {
-    const res = await fetch(
-      `${baseUrl()}/rest/v1/orders?id=eq.${encodeURIComponent(id)}&select=*`,
-      { headers: restHeaders(), cache: "no-store" }
-    );
-    if (!res.ok) return null;
-    const rows = (await res.json()) as OrderRow[];
-    return rows[0] ?? null;
+    const rows = await sql`select * from public.orders where id = ${id} limit 1`;
+    return (rows[0] as OrderRow | undefined) ?? null;
   } catch {
     return null;
   }
@@ -168,14 +134,13 @@ export async function getOrderById(id: string): Promise<OrderRow | null> {
 /** Scoped to one customer — the caller MUST have resolved customerId from a
  * verified session, never from client input. */
 export async function listOrdersForCustomer(customerId: string): Promise<OrderRow[]> {
-  if (!ordersConfigured()) return [];
+  const sql = db();
+  if (!sql) return [];
   try {
-    const res = await fetch(
-      `${baseUrl()}/rest/v1/orders?customer_id=eq.${encodeURIComponent(customerId)}&select=*&order=created_at.desc`,
-      { headers: restHeaders(), cache: "no-store" }
-    );
-    if (!res.ok) return [];
-    return (await res.json()) as OrderRow[];
+    const rows = await sql`
+      select * from public.orders where customer_id = ${customerId} order by created_at desc
+    `;
+    return rows as OrderRow[];
   } catch {
     return [];
   }
@@ -185,57 +150,46 @@ export async function markShipped(
   id: string,
   ship: { carrier: string; tracking: string; trackingUrl: string }
 ): Promise<boolean> {
-  if (!ordersConfigured()) return false;
+  const sql = db();
+  if (!sql) return false;
   try {
-    const res = await fetch(`${baseUrl()}/rest/v1/orders?id=eq.${encodeURIComponent(id)}`, {
-      method: "PATCH",
-      headers: restHeaders(),
-      body: JSON.stringify({
-        status: "shipped",
-        shipped_at: new Date().toISOString(),
-        ship_carrier: ship.carrier,
-        ship_tracking: ship.tracking,
-        ship_tracking_url: ship.trackingUrl,
-      }),
-    });
-    return res.ok;
+    await sql`
+      update public.orders set
+        status = 'shipped',
+        shipped_at = now(),
+        ship_carrier = ${ship.carrier},
+        ship_tracking = ${ship.tracking},
+        ship_tracking_url = ${ship.trackingUrl}
+      where id = ${id}
+    `;
+    return true;
   } catch {
     return false;
   }
 }
 
 export async function markConfirmationEmailSent(id: string): Promise<void> {
-  if (!ordersConfigured()) return;
+  const sql = db();
+  if (!sql) return;
   try {
-    await fetch(`${baseUrl()}/rest/v1/orders?id=eq.${encodeURIComponent(id)}`, {
-      method: "PATCH",
-      headers: restHeaders(),
-      body: JSON.stringify({ confirmation_email_at: new Date().toISOString() }),
-    });
+    await sql`update public.orders set confirmation_email_at = now() where id = ${id}`;
   } catch {
     /* best-effort marker only — never block the email send over this */
   }
 }
 
 /** Guest -> account linking, the signup-time direction. Exact, case-insensitive
- * match: `guest_email` is stored lower-cased at write time (see
- * upsertOrderFromSession), so comparing against `email.toLowerCase()` via
- * PostgREST `eq.` is a true exact match — not a pattern match. (Previously
- * this used `ilike.` on a raw, non-escaped value, which is a live SQL ILIKE
- * pattern: `_` matches any single character, so an email like
- * `jane_doe@example.com` could wrongly match a different guest's order,
- * e.g. `janeXdoe@example.com`, and link their order into this account.) */
+ * match: guest_email is stored lower-cased at write time, compared against
+ * email.toLowerCase() — never a pattern/wildcard match (see Global
+ * Constraints — this property was a real bug in an earlier implementation). */
 export async function linkGuestOrdersToCustomer(email: string, customerId: string): Promise<void> {
-  if (!ordersConfigured()) return;
+  const sql = db();
+  if (!sql) return;
   try {
-    await fetch(
-      `${baseUrl()}/rest/v1/orders?customer_id=is.null&guest_email=eq.${encodeURIComponent(email.toLowerCase())}`,
-      {
-        method: "PATCH",
-        headers: restHeaders(),
-        body: JSON.stringify({ customer_id: customerId }),
-      }
-    );
+    await sql`
+      update public.orders set customer_id = ${customerId}
+      where customer_id is null and guest_email = ${email.toLowerCase()}
+    `;
   } catch {
     /* best-effort — worst case the buyer's older guest order stays unlinked */
   }
