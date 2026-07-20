@@ -2,10 +2,10 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { createBrowserSupabase } from "@/lib/supabase/client";
+import { authClient } from "@/lib/auth/client";
 import { TEXT, SUB, DATUM, LINE, BG } from "@/components/v2/theme";
 
-export default function ResetPasswordForm() {
+export default function ResetPasswordForm({ token }: { token?: string }) {
   const router = useRouter();
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
@@ -13,16 +13,19 @@ export default function ResetPasswordForm() {
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!token) {
+      setError("This link is missing its reset token — request a new one from the sign-in page.");
+      return;
+    }
     setBusy(true);
     setError(null);
-    const supabase = createBrowserSupabase();
-    const { error: updateError } = await supabase.auth.updateUser({ password });
-    if (updateError) {
-      setError(updateError.message);
+    const { error: resetError } = await authClient.resetPassword({ newPassword: password, token });
+    if (resetError) {
+      setError(resetError.message ?? "This link is invalid or has expired.");
       setBusy(false);
       return;
     }
-    router.push("/account/orders");
+    router.push("/account/login");
     router.refresh();
   };
 
