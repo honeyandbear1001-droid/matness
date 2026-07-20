@@ -261,6 +261,10 @@ Replaces the hand-rolled `@supabase/ssr` cookie-forwarding middleware (including
 
 - [ ] **Step 1: Replace the entire file**
 
+**Correction (found during implementation, verified against the installed package's source — `dist/next/server/index.mjs`):** `auth.middleware()`'s public config only accepts `loginUrl`; the routes it treats as public are a hardcoded internal `SKIP_ROUTES` list built around Better Auth's OWN default route names (`/auth/sign-in`, `/auth/sign-up`, `/auth/forgot-password`, `/api/auth`, ...) — it has no way to allow-list this app's custom paths (`/account/signup`, `/account/forgot-password`, `/account/reset-password`). `checkSessionRequired()` only special-cases `pathname.startsWith(loginUrl)` beyond that hardcoded list. Combined with the broad matcher below, this would have gated the **entire site** (home, product pages, everything) behind login for signed-out visitors, and still redirected our own signup/forgot-password/reset-password pages — a severe regression, not a refinement.
+
+**Fix:** don't run Better Auth's middleware on any route except the two page trees that actually require auth. Since the matcher controls which requests even invoke the middleware function at all, routes outside it are never touched — `/account/login`, `/account/signup`, `/account/forgot-password`, `/account/reset-password`, and the rest of the site are simply never routed through this middleware, so `SKIP_ROUTES`'s limitations become irrelevant for them.
+
 ```ts
 // src/middleware.ts
 import { auth } from "@/lib/auth/server";
@@ -268,11 +272,9 @@ import { auth } from "@/lib/auth/server";
 export default auth.middleware({ loginUrl: "/account/login" });
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
+  matcher: ["/account/orders/:path*", "/account/profile/:path*"],
 };
 ```
-
-Note the matcher is intentionally broader than the old `/account/:path*` — this is Better Auth's own documented pattern (it needs to run on every route to keep the session cookie fresh, and internally only *redirects* on protected routes; it doesn't block public pages). Verify this doesn't unexpectedly gate non-account routes in Step 4's manual check.
 
 - [ ] **Step 2: Typecheck**
 
@@ -289,10 +291,13 @@ Expected: succeeds; `ƒ Middleware` line appears in the route summary (matches t
 With `bun run dev` running:
 ```bash
 curl -s -o /dev/null -w 'home -> %{http_code}\n' http://localhost:3000/
-curl -s -o /dev/null -w 'account/orders (signed out) -> %{http_code} %{redirect_url}\n' http://localhost:3000/account/orders
 curl -s -o /dev/null -w 'account/login -> %{http_code}\n' http://localhost:3000/account/login
+curl -s -o /dev/null -w 'account/signup -> %{http_code}\n' http://localhost:3000/account/signup
+curl -s -o /dev/null -w 'account/forgot-password -> %{http_code}\n' http://localhost:3000/account/forgot-password
+curl -s -o /dev/null -w 'account/orders (signed out) -> %{http_code} %{redirect_url}\n' http://localhost:3000/account/orders
+curl -s -o /dev/null -w 'account/profile (signed out) -> %{http_code} %{redirect_url}\n' http://localhost:3000/account/profile
 ```
-Expected: home `200` (not redirected), `/account/orders` redirects to `/account/login` (not a 500 — Task 5's route doesn't exist yet at this point in the plan, so if this 500s instead of redirecting, STOP and report — it would mean `auth.middleware()` itself needs the handler route to exist first; re-read the error and escalate rather than guessing a fix), `/account/login` itself loads (`200`, since it's implicitly public — Better Auth's middleware doesn't require an explicit public-path list the way the old code did, since it only enforces auth on routes YOUR app explicitly protects via `auth.getSession()` checks inside those pages, not via the middleware's redirect alone — the middleware here is doing session *refresh*, not enforcement; enforcement is still each page's own `if (!user) redirect(...)` check inherited from before). If `/account/login` 500s for the same "route doesn't exist yet" reason as above, note it and continue — Task 5 resolves it.
+Expected: `home`, `account/login`, `account/signup`, `account/forgot-password` all `200` (never touched by this middleware — the matcher doesn't include them). `/account/orders` and `/account/profile` redirect (`307`/`302`) to `/account/login` — this may 500 instead of redirecting if it needs the `/api/auth/[...all]` route (Task 5) to exist first; if so, STOP and report rather than guessing a fix — re-read the error to confirm that's genuinely the cause before concluding it's expected.
 
 - [ ] **Step 5: Commit**
 
