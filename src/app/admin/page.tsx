@@ -281,12 +281,7 @@ export default async function AdminOrders({
         )}
 
         {/* orders */}
-        {!stripeConfigured ? (
-          <p className="mt-10 text-sm" style={{ color: DATUM }}>
-            STRIPE_SECRET_KEY is not set — payment-pending orders can&rsquo;t be checked, and no new
-            orders can be created (existing ones from the orders table below still show).
-          </p>
-        ) : orders.length === 0 ? (
+        {orders.length === 0 ? (
           <p className="mt-10 text-sm" style={{ color: SUB }}>
             No orders yet. They&rsquo;ll appear here the moment a checkout completes.
           </p>
@@ -435,6 +430,12 @@ export default async function AdminOrders({
               );
             })}
           </div>
+        )}
+        {!stripeConfigured && (
+          <p className="mt-6 rounded-xl px-4 py-3 text-sm" style={{ border: `1px solid ${LINE}`, color: SUB }}>
+            STRIPE_SECRET_KEY is not set — payment-pending orders can&rsquo;t be checked, and no new
+            Stripe checkouts can be created. Existing orders from the database above still show.
+          </p>
         )}
 
         <p className="mt-10 text-center text-xs" style={{ color: SUB }}>
