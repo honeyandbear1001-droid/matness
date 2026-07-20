@@ -4,7 +4,7 @@ import Link from "next/link";
 import { Instrument_Serif, Hanken_Grotesk } from "next/font/google";
 import { WHATSAPP_NUMBER } from "@/lib/site";
 import { deliveryWindow } from "@/lib/pricing";
-import { BG, SURFACE, TEXT, SUB, BRASS, DATUM, LINE, accentOnDark } from "@/components/v2/theme";
+import { BG, TEXT, SUB, BRASS, DATUM, LINE, accentOnDark } from "@/components/v2/theme";
 import ClearCartOnSuccess from "./ClearCartOnSuccess";
 import PurchaseConversion from "./PurchaseConversion";
 import OrderReceiptCard from "@/components/OrderReceiptCard";
@@ -28,13 +28,6 @@ type StripeSession = {
   customer_details?: { email?: string; name?: string };
   line_items?: { data?: StripeLineItem[] };
 };
-
-const SYMBOL: Record<string, string> = { myr: "RM", sgd: "S$", usd: "US$" };
-function money(cents?: number, cur?: string): string {
-  if (cents == null) return "";
-  const sym = SYMBOL[(cur || "myr").toLowerCase()] || "";
-  return `${sym} ${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: 0, maximumFractionDigits: 2 })}`;
-}
 
 async function getSession(sessionId: string): Promise<StripeSession | null> {
   const sk = process.env.STRIPE_SECRET_KEY;

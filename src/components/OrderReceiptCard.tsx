@@ -1,4 +1,4 @@
-import { BRASS, LINE, SUB, SURFACE, TEXT, accentOnDark, BG } from "@/components/v2/theme";
+import { LINE, SUB, SURFACE, TEXT, accentOnDark, BG } from "@/components/v2/theme";
 
 const SYMBOL: Record<string, string> = { myr: "RM", sgd: "S$", usd: "US$" };
 function money(cents?: number, cur?: string): string {
@@ -47,7 +47,6 @@ export default function OrderReceiptCard({
           <span className="text-sm" style={{ color: TEXT }}>{readyBy}</span>
         </div>
       )}
-      <p className="sr-only">Brass accent {BRASS}</p>
     </div>
   );
 }
