@@ -442,8 +442,7 @@ export default async function AdminOrders({
         {!ordersConfigured() && (
           <p className="mt-6 rounded-xl px-4 py-3 text-sm" style={{ border: `1px solid ${LINE}`, color: SUB }}>
             The orders database isn&rsquo;t configured — no orders can be shown. Set{" "}
-            <span style={{ color: TEXT }}>NEXT_PUBLIC_ACCOUNTS_SUPABASE_URL</span> /{" "}
-            <span style={{ color: TEXT }}>ACCOUNTS_SUPABASE_SERVICE_ROLE_KEY</span> to fix this.
+            <span style={{ color: TEXT }}>DATABASE_URL</span> to fix this.
           </p>
         )}
 
