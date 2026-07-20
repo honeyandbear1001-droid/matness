@@ -15,7 +15,7 @@ export default function ReorderButton({ items, currency }: { items: OrderItemSna
         {
           id: `reorder-${Date.now()}-${i}`,
           name: li.description,
-          priceCents: li.amount_total,
+          priceCents: Math.round(li.amount_total / (li.quantity || 1)),
           currency: currency.toUpperCase() as CurrencyCode,
           meta: {
             vehicle: "Reorder — confirm vehicle details at checkout",
