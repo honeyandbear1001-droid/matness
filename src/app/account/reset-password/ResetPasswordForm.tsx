@@ -19,14 +19,19 @@ export default function ResetPasswordForm({ token }: { token?: string }) {
     }
     setBusy(true);
     setError(null);
-    const { error: resetError } = await authClient.resetPassword({ newPassword: password, token });
-    if (resetError) {
-      setError(resetError.message ?? "This link is invalid or has expired.");
+    try {
+      const { error: resetError } = await authClient.resetPassword({ newPassword: password, token });
+      if (resetError) {
+        setError(resetError.message ?? "This link is invalid or has expired.");
+        setBusy(false);
+        return;
+      }
+      router.push("/account/login");
+      router.refresh();
+    } catch {
+      setError("This link is invalid or has expired.");
       setBusy(false);
-      return;
     }
-    router.push("/account/login");
-    router.refresh();
   };
 
   return (

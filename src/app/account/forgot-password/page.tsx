@@ -14,14 +14,20 @@ export default function ForgotPasswordPage() {
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
-    await authClient.requestPasswordReset({
-      email,
-      redirectTo: `${window.location.origin}/account/reset-password`,
-    });
-    // Always show the same success state, whether or not the email exists —
-    // never reveal account existence via this form.
-    setSent(true);
-    setBusy(false);
+    try {
+      await authClient.requestPasswordReset({
+        email,
+        redirectTo: `${window.location.origin}/account/reset-password`,
+      });
+    } catch {
+      // Swallow — the success state below is shown unconditionally.
+    } finally {
+      // Always show the same success state, whether or not the email exists,
+      // and whether the call threw, resolved with an error, or succeeded —
+      // never reveal account existence via this form.
+      setSent(true);
+      setBusy(false);
+    }
   };
 
   return (

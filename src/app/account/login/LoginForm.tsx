@@ -21,14 +21,19 @@ export default function LoginForm({
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const { error: signInError } = await authClient.signIn.email({ email, password });
-    if (signInError) {
+    try {
+      const { error: signInError } = await authClient.signIn.email({ email, password });
+      if (signInError) {
+        setError("Incorrect email or password.");
+        setBusy(false);
+        return;
+      }
+      router.push(next && next.startsWith("/account/") ? next : "/account/orders");
+      router.refresh();
+    } catch {
       setError("Incorrect email or password.");
       setBusy(false);
-      return;
     }
-    router.push(next && next.startsWith("/account/") ? next : "/account/orders");
-    router.refresh();
   };
 
   const input = { background: BG, border: `1px solid ${LINE}`, color: TEXT } as React.CSSProperties;

@@ -17,16 +17,21 @@ export default function SignupForm() {
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const { error: signUpError } = await authClient.signUp.email({ email, name, password });
-    if (signUpError) {
-      setError(signUpError.message ?? "Something went wrong. Please try again.");
+    try {
+      const { error: signUpError } = await authClient.signUp.email({ email, name, password });
+      if (signUpError) {
+        setError(signUpError.message ?? "Something went wrong. Please try again.");
+        setBusy(false);
+        return;
+      }
+      // Best-effort: attach any past guest order placed with this email.
+      fetch("/api/account/link-guest-orders", { method: "POST" }).catch(() => {});
+      router.push("/account/orders");
+      router.refresh();
+    } catch {
+      setError("Something went wrong. Please try again.");
       setBusy(false);
-      return;
     }
-    // Best-effort: attach any past guest order placed with this email.
-    fetch("/api/account/link-guest-orders", { method: "POST" }).catch(() => {});
-    router.push("/account/orders");
-    router.refresh();
   };
 
   const input = { background: BG, border: `1px solid ${LINE}`, color: TEXT } as React.CSSProperties;
