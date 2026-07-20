@@ -2,10 +2,14 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import { Instrument_Serif, Hanken_Grotesk } from "next/font/google";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { listOrdersForCustomer } from "@/lib/orders";
 import { BG, TEXT, SUB, SURFACE, LINE, BRASS, DATUM, accentOnDark } from "@/components/v2/theme";
 import AccountNav from "../AccountNav";
+
+const display = Instrument_Serif({ subsets: ["latin"], weight: "400", display: "swap" });
+const body = Hanken_Grotesk({ subsets: ["latin"], display: "swap" });
 
 export const metadata: Metadata = {
   title: "My Orders — MATNESS",
@@ -36,11 +40,20 @@ export default async function OrdersPage() {
 
   const orders = await listOrdersForCustomer(user.id);
 
+  const root = {
+    "--v2-display": display.style.fontFamily,
+    "--v2-body": body.style.fontFamily,
+    "--v2-mono": body.style.fontFamily,
+    fontFamily: "var(--v2-body)",
+    background: BG,
+    color: TEXT,
+  } as React.CSSProperties;
+
   return (
-    <main className="min-h-[100svh] px-4 pb-24 pt-8 sm:px-8" style={{ background: BG, color: TEXT }}>
+    <main className="min-h-[100svh] px-4 pb-24 pt-8 sm:px-8" style={root}>
       <div className="mx-auto w-full max-w-2xl">
         <AccountNav active="orders" />
-        <h1 className="mt-6 text-2xl">My orders</h1>
+        <h1 className="mt-6 text-2xl" style={{ fontFamily: "var(--v2-display)" }}>My orders</h1>
 
         {orders.length === 0 ? (
           <p className="mt-10 text-sm" style={{ color: SUB }}>

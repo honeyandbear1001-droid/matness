@@ -2,6 +2,7 @@
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
+import { Instrument_Serif, Hanken_Grotesk } from "next/font/google";
 import { createServerSupabase } from "@/lib/supabase/server";
 import { getOrderById } from "@/lib/orders";
 import { deliveryWindow } from "@/lib/pricing";
@@ -9,6 +10,9 @@ import { BG, TEXT, SUB, accentOnDark } from "@/components/v2/theme";
 import OrderReceiptCard from "@/components/OrderReceiptCard";
 import AccountNav from "../../AccountNav";
 import ReorderButton from "./ReorderButton";
+
+const display = Instrument_Serif({ subsets: ["latin"], weight: "400", display: "swap" });
+const body = Hanken_Grotesk({ subsets: ["latin"], display: "swap" });
 
 export const metadata: Metadata = {
   title: "Order Details — MATNESS",
@@ -37,14 +41,23 @@ export default async function OrderDetailPage({ params }: { params: Promise<{ id
   // from "exists but isn't yours."
   if (!order || order.customer_id !== user.id) notFound();
 
+  const root = {
+    "--v2-display": display.style.fontFamily,
+    "--v2-body": body.style.fontFamily,
+    "--v2-mono": body.style.fontFamily,
+    fontFamily: "var(--v2-body)",
+    background: BG,
+    color: TEXT,
+  } as React.CSSProperties;
+
   return (
-    <main className="min-h-[100svh] px-4 pb-24 pt-8 sm:px-8" style={{ background: BG, color: TEXT }}>
+    <main className="min-h-[100svh] px-4 pb-24 pt-8 sm:px-8" style={root}>
       <div className="mx-auto w-full max-w-md text-center">
         <AccountNav active="orders" />
         <p className="mt-8 text-xs" style={{ color: SUB }}>
           <Link href="/account/orders" style={{ color: accentOnDark }}>← All orders</Link>
         </p>
-        <h1 className="mt-4 text-2xl">
+        <h1 className="mt-4 text-2xl" style={{ fontFamily: "var(--v2-display)" }}>
           {order.id} · {STATUS_LABEL[order.status] ?? order.status}
         </h1>
 
