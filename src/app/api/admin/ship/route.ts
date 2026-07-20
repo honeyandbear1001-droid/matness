@@ -1,0 +1,43 @@
+import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
+import { ADMIN_COOKIE, verifySessionValue } from "@/lib/adminAuth";
+import { getCheckoutSession } from "@/lib/stripe";
+import { markShipped } from "@/lib/orders";
+import { sendEmail, shippingEmail } from "@/lib/email";
+
+export const runtime = "nodejs";
+
+/* Mark an order shipped: emails the customer a shipping notification and
+ * persists the fulfilment state on the orders table. Called from a plain
+ * form on /admin. */
+export async function POST(req: Request) {
+  const jar = await cookies();
+  if (!verifySessionValue(jar.get(ADMIN_COOKIE)?.value)) {
+    return NextResponse.redirect(new URL("/admin/login", req.url), 303);
+  }
+
+  const form = await req.formData().catch(() => null);
+  const sessionId = String(form?.get("session_id") ?? "");
+  const carrier = String(form?.get("carrier") ?? "").trim().slice(0, 60);
+  const tracking = String(form?.get("tracking") ?? "").trim().slice(0, 80);
+  const trackingUrlRaw = String(form?.get("tracking_url") ?? "").trim().slice(0, 300);
+  const trackingUrl = /^https?:\/\//.test(trackingUrlRaw) ? trackingUrlRaw : "";
+
+  const back = (q: string) => NextResponse.redirect(new URL(`/admin?${q}`, req.url), 303);
+  if (!sessionId) return back("error=missing-order");
+
+  const session = await getCheckoutSession(sessionId);
+  if (!session) return back("error=order-not-found");
+  const ref = session.client_reference_id || session.id;
+
+  const email = session.customer_details?.email;
+  if (email) {
+    const { subject, html } = shippingEmail(session, { carrier, tracking, trackingUrl });
+    const sent = await sendEmail({ to: email, subject, html });
+    if (!sent.ok && !sent.skipped) return back(`error=email-failed&ref=${encodeURIComponent(ref)}`);
+  }
+
+  await markShipped(sessionId, { carrier, tracking, trackingUrl });
+
+  return back(`shipped=${encodeURIComponent(ref)}${email ? "" : "&noemail=1"}`);
+}

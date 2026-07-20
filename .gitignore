@@ -29,3 +29,10 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+.gstack/
+
+# Claude session scratch
+scratchpad/
+
+# git worktrees (isolated implementation workspaces)
+.worktrees/

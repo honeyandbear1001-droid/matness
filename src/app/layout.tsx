@@ -1,8 +1,9 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Playfair_Display } from "next/font/google";
+import { Inter, Fraunces } from "next/font/google";
 import Script from "next/script";
 import { site } from "@/lib/site";
-import { GA4_ID, GOOGLE_ADS_ID } from "@/lib/analytics";
+import { GA4_ID, GOOGLE_ADS_ID, META_PIXEL_ID } from "@/lib/analytics";
+import PromoPopup from "@/components/v2/PromoPopup";
 import "./globals.css";
 
 const inter = Inter({
@@ -11,10 +12,13 @@ const inter = Inter({
   display: "swap",
 });
 
-const playfair = Playfair_Display({
+// Fraunces — a refined modern serif. Default WONK/SOFT axes are 0, so it reads
+// elegant rather than theatrical (the heavy high-contrast Playfair felt "whacky").
+const fraunces = Fraunces({
   subsets: ["latin"],
-  variable: "--font-playfair",
+  variable: "--font-fraunces",
   display: "swap",
+  weight: ["400", "500", "600", "700"],
 });
 
 export const metadata: Metadata = {
@@ -63,9 +67,10 @@ export default function RootLayout({
   const gtagId = GOOGLE_ADS_ID || GA4_ID;
 
   return (
-    <html lang="en" className={`dark ${inter.variable} ${playfair.variable}`}>
+    <html lang="en" className={`dark ${inter.variable} ${fraunces.variable}`}>
       <body>
         {children}
+        <PromoPopup />
 
         {/* Google tag (gtag.js) — loads only if an Ads or GA4 ID is set */}
         {gtagId && (
@@ -83,6 +88,37 @@ export default function RootLayout({
                 ${GA4_ID ? `gtag('config', '${GA4_ID}');` : ""}
               `}
             </Script>
+          </>
+        )}
+
+        {/* Meta Pixel — loads only if NEXT_PUBLIC_META_PIXEL_ID is set.
+            PageView fires here; Contact/Purchase fire from analytics.ts. */}
+        {META_PIXEL_ID && (
+          <>
+            <Script id="meta-pixel" strategy="afterInteractive">
+              {`
+                !function(f,b,e,v,n,t,s)
+                {if(f.fbq)return;n=f.fbq=function(){n.callMethod?
+                n.callMethod.apply(n,arguments):n.queue.push(arguments)};
+                if(!f._fbq)f._fbq=n;n.push=n;n.loaded=!0;n.version='2.0';
+                n.queue=[];t=b.createElement(e);t.async=!0;
+                t.src=v;s=b.getElementsByTagName(e)[0];
+                s.parentNode.insertBefore(t,s)}(window, document,'script',
+                'https://connect.facebook.net/en_US/fbevents.js');
+                fbq('init', '${META_PIXEL_ID}');
+                fbq('track', 'PageView');
+              `}
+            </Script>
+            <noscript>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                height="1"
+                width="1"
+                style={{ display: "none" }}
+                alt=""
+                src={`https://www.facebook.com/tr?id=${META_PIXEL_ID}&ev=PageView&noscript=1`}
+              />
+            </noscript>
           </>
         )}
       </body>

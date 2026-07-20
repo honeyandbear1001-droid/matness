@@ -6,26 +6,30 @@ import WhatsAppButton from "./WhatsAppButton";
 
 export default function Showcase() {
   return (
-    <section id="finishes" className="container-px py-20 sm:py-28">
+    <section id="finishes" className="container-px section-y">
       <SectionHeading
         eyebrow="The Colour Range"
-        title={<>Choose Your <span className="text-gold">Finish</span></>}
-        sub="Seven signature leathers, each laser-cut to your exact cabin and hand-stitched to order. Don't see your shade? We tailor any colour, stitching and pattern to spec."
+        title={
+          <>
+            Choose Your <span className="text-gold">Finish</span>
+          </>
+        }
+        sub="Seven signature leathers — and any custom shade beyond them — each laser-cut to your exact cabin and hand-stitched to order. Don't see your colour? We tailor any leather, stitching and pattern to spec."
       />
 
       <div className="mt-14 grid grid-cols-2 gap-4 sm:gap-6 lg:grid-cols-4">
         {showcaseStyles.map((style, i) => (
           <Reveal key={style.name} delay={i * 70}>
-            <figure className="group relative h-full overflow-hidden rounded-md border border-border">
+            <figure className="group relative h-full overflow-hidden rounded-2xl border border-white/[0.06]">
               <div className="relative aspect-[5/4] overflow-hidden">
                 <Image
                   src={style.image}
-                  alt={`MATNESS ${style.name} leather car mat fitted in a vehicle`}
+                  alt={`MATNESS ${style.name} dual-layer leather car mat fitted in a vehicle`}
                   fill
                   sizes="(min-width: 1024px) 25vw, 50vw"
-                  className="object-cover transition-transform duration-500 group-hover:scale-105"
+                  className="object-cover transition-transform duration-700 group-hover:scale-105"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-background via-background/30 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-background via-background/25 to-transparent" />
               </div>
               <figcaption className="absolute inset-x-0 bottom-0 p-4 sm:p-5">
                 <div className="flex items-center gap-2">
@@ -38,7 +42,9 @@ export default function Showcase() {
                     {style.tone}
                   </p>
                 </div>
-                <h3 className="mt-1 text-lg font-semibold sm:text-xl">{style.name}</h3>
+                <h3 className="mt-1 text-lg font-semibold sm:text-xl">
+                  {style.name}
+                </h3>
                 <p className="mt-1 hidden text-sm leading-snug text-muted-foreground sm:block">
                   {style.desc}
                 </p>
@@ -47,10 +53,12 @@ export default function Showcase() {
           </Reveal>
         ))}
 
-        {/* 8th tile — fills the 4×2 grid and turns the gallery into a CTA */}
+        {/* 8th tile — completes the 4×2 grid and turns the gallery into a CTA */}
         <Reveal delay={showcaseStyles.length * 70}>
-          <div className="flex h-full min-h-[200px] flex-col items-center justify-center rounded-md border border-primary/40 bg-gradient-radial-gold p-6 text-center">
-            <p className="text-base font-semibold sm:text-lg">Don&apos;t see your shade?</p>
+          <div className="flex h-full min-h-[200px] flex-col items-center justify-center rounded-2xl border border-primary/40 bg-gradient-radial-gold p-6 text-center">
+            <p className="text-base font-semibold sm:text-lg">
+              Don&apos;t see your shade?
+            </p>
             <p className="mt-2 text-sm text-muted-foreground">
               Colour, stitching &amp; pattern — tailored to your exact spec.
             </p>
