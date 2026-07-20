@@ -36,3 +36,9 @@ scratchpad/
 
 # git worktrees (isolated implementation workspaces)
 .worktrees/
+.env*
+
+# local Claude Code / agent-skills tooling state (machine-specific)
+.claude/
+.agents/
+skills-lock.json
