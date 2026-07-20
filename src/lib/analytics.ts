@@ -214,3 +214,15 @@ export function trackPurchase(opts: {
     currency,
   });
 }
+
+/**
+ * Fire the welcome-gift email-signup lead. Meta "Lead" + GA4 "generate_lead".
+ * No PII in params. Safe to call even if analytics isn't configured.
+ */
+export function trackLead() {
+  if (typeof window === "undefined") return;
+
+  fbqTrack("Lead", { content_name: "welcome_gift_popup" });
+
+  gtagEvent("generate_lead", { method: "welcome_gift_popup" });
+}

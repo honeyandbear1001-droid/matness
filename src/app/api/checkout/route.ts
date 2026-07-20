@@ -10,6 +10,7 @@ import {
   type Coverage,
 } from "@/lib/pricing";
 import { WHATSAPP_NUMBER } from "@/lib/site";
+import { PROMO_CODE } from "@/lib/promo";
 
 export const runtime = "nodejs";
 
@@ -55,6 +56,7 @@ export async function POST(req: Request) {
     items?: IncomingItem[];
     currency?: CurrencyCode;
     idempotencyKey?: string;
+    promo?: string;
   };
   try {
     body = await req.json();
@@ -108,6 +110,20 @@ export async function POST(req: Request) {
     SHIP_COUNTRIES.forEach((c, i) => params.set(`shipping_address_collection[allowed_countries][${i}]`, c));
     // Auto-clean abandoned sessions (Stripe min is 30 min).
     params.set("expires_at", String(Math.floor(Date.now() / 1000) + 60 * 31));
+
+    // Welcome-gift promo. The client sends only the code NAME; the real Stripe
+    // promotion-code id lives server-side, so a tampered request can't inject a
+    // bigger discount. Stripe forbids `discounts` + `allow_promotion_codes`
+    // together, so these are mutually exclusive.
+    const promoId = process.env.STRIPE_PROMO_CODE_ID;
+    if (promoId && body.promo === PROMO_CODE) {
+      params.set("discounts[0][promotion_code]", promoId); // auto-apply, no typing
+    } else {
+      params.set("allow_promotion_codes", "true"); // buyer can type MATNESS100
+    }
+    if (promoId && body.promo === PROMO_CODE) {
+      params.set("metadata[promo_code]", PROMO_CODE);
+    }
 
     // Payment methods are left to the Dashboard: omitting payment_method_types
     // makes Stripe auto-offer every method that's *activated* and eligible for

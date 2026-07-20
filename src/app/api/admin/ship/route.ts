@@ -1,14 +1,15 @@
 import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import { ADMIN_COOKIE, verifySessionValue } from "@/lib/adminAuth";
-import { getCheckoutSession, paymentIntentId, setPaymentIntentMeta } from "@/lib/stripe";
+import { getCheckoutSession } from "@/lib/stripe";
+import { markShipped } from "@/lib/orders";
 import { sendEmail, shippingEmail } from "@/lib/email";
 
 export const runtime = "nodejs";
 
 /* Mark an order shipped: emails the customer a shipping notification and
- * stores the fulfilment state on the PaymentIntent's metadata (Stripe is the
- * order database — no extra storage). Called from a plain form on /admin. */
+ * persists the fulfilment state on the orders table. Called from a plain
+ * form on /admin. */
 export async function POST(req: Request) {
   const jar = await cookies();
   if (!verifySessionValue(jar.get(ADMIN_COOKIE)?.value)) {
@@ -36,15 +37,7 @@ export async function POST(req: Request) {
     if (!sent.ok && !sent.skipped) return back(`error=email-failed&ref=${encodeURIComponent(ref)}`);
   }
 
-  const pi = paymentIntentId(session);
-  if (pi) {
-    await setPaymentIntentMeta(pi, {
-      shipped_at: new Date().toISOString(),
-      ship_carrier: carrier,
-      ship_tracking: tracking,
-      ship_tracking_url: trackingUrl,
-    });
-  }
+  await markShipped(sessionId, { carrier, tracking, trackingUrl });
 
   return back(`shipped=${encodeURIComponent(ref)}${email ? "" : "&noemail=1"}`);
 }

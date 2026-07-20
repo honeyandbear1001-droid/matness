@@ -3,6 +3,7 @@ import { Inter, Fraunces } from "next/font/google";
 import Script from "next/script";
 import { site } from "@/lib/site";
 import { GA4_ID, GOOGLE_ADS_ID, META_PIXEL_ID } from "@/lib/analytics";
+import PromoPopup from "@/components/v2/PromoPopup";
 import "./globals.css";
 
 const inter = Inter({
@@ -69,6 +70,7 @@ export default function RootLayout({
     <html lang="en" className={`dark ${inter.variable} ${fraunces.variable}`}>
       <body>
         {children}
+        <PromoPopup />
 
         {/* Google tag (gtag.js) — loads only if an Ads or GA4 ID is set */}
         {gtagId && (

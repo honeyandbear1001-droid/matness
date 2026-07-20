@@ -67,6 +67,18 @@ export default function Header() {
         </nav>
 
         <div className="flex items-center gap-2 sm:gap-3">
+          <a
+            href="/account/orders"
+            aria-label="My account"
+            className={`inline-flex h-10 w-10 items-center justify-center rounded-full border transition-colors ${
+              overLightHero ? "border-stone-300 text-stone-700" : "border-border text-muted-foreground"
+            }`}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round" className="h-5 w-5" aria-hidden="true">
+              <circle cx="12" cy="8" r="3.5" />
+              <path d="M5 20c0-3.5 3-6 7-6s7 2.5 7 6" />
+            </svg>
+          </a>
           <Cart />
           <WhatsAppButton
             location="header"
