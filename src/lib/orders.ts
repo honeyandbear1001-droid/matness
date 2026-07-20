@@ -109,7 +109,7 @@ export async function upsertOrderFromSession(
     const row = {
       id: session.id,
       customer_id: customerId,
-      guest_email: email,
+      guest_email: email.toLowerCase(),
       status: "processing" as const,
       amount_total_cents: session.amount_total ?? 0,
       currency: (session.currency || "myr").toLowerCase(),
@@ -213,13 +213,19 @@ export async function markConfirmationEmailSent(id: string): Promise<void> {
   }
 }
 
-/** Guest -> account linking, the signup-time direction. Case-insensitive
- * exact match (PostgREST `ilike` with no wildcards = case-insensitive `=`). */
+/** Guest -> account linking, the signup-time direction. Exact, case-insensitive
+ * match: `guest_email` is stored lower-cased at write time (see
+ * upsertOrderFromSession), so comparing against `email.toLowerCase()` via
+ * PostgREST `eq.` is a true exact match — not a pattern match. (Previously
+ * this used `ilike.` on a raw, non-escaped value, which is a live SQL ILIKE
+ * pattern: `_` matches any single character, so an email like
+ * `jane_doe@example.com` could wrongly match a different guest's order,
+ * e.g. `janeXdoe@example.com`, and link their order into this account.) */
 export async function linkGuestOrdersToCustomer(email: string, customerId: string): Promise<void> {
   if (!ordersConfigured()) return;
   try {
     await fetch(
-      `${baseUrl()}/rest/v1/orders?customer_id=is.null&guest_email=ilike.${encodeURIComponent(email)}`,
+      `${baseUrl()}/rest/v1/orders?customer_id=is.null&guest_email=eq.${encodeURIComponent(email.toLowerCase())}`,
       {
         method: "PATCH",
         headers: restHeaders(),
