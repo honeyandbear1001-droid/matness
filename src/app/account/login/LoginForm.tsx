@@ -2,7 +2,7 @@
 
 import { use, useState } from "react";
 import { useRouter } from "next/navigation";
-import { createBrowserSupabase } from "@/lib/supabase/client";
+import { authClient } from "@/lib/auth/client";
 import { TEXT, DATUM, LINE, BG } from "@/components/v2/theme";
 
 export default function LoginForm({
@@ -21,14 +21,13 @@ export default function LoginForm({
     e.preventDefault();
     setBusy(true);
     setError(null);
-    const supabase = createBrowserSupabase();
-    const { error: signInError } = await supabase.auth.signInWithPassword({ email, password });
+    const { error: signInError } = await authClient.signIn.email({ email, password });
     if (signInError) {
       setError("Incorrect email or password.");
       setBusy(false);
       return;
     }
-    router.push(next && next.startsWith("/account") ? next : "/account/orders");
+    router.push(next && next.startsWith("/account/") ? next : "/account/orders");
     router.refresh();
   };
 
