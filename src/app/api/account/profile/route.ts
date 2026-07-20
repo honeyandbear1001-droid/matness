@@ -1,14 +1,12 @@
 import { NextResponse } from "next/server";
-import { createServerSupabase } from "@/lib/supabase/server";
+import { auth } from "@/lib/auth/server";
 import { upsertProfile, type ShippingAddress } from "@/lib/profiles";
 
 export const runtime = "nodejs";
 
 export async function PATCH(req: Request) {
-  const supabase = await createServerSupabase();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  const { data: session } = await auth.getSession();
+  const user = session?.user;
   if (!user) return NextResponse.json({ error: "Not signed in" }, { status: 401 });
 
   let body: { name?: string; phone?: string; shipping_address?: ShippingAddress };
