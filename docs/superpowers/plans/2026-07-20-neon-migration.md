@@ -4,7 +4,7 @@
 
 **Goal:** Replace the never-configured Supabase backend (Auth + Postgres) for the customer-accounts-orders feature with Neon Postgres + Neon Managed Better Auth, already provisioned via the Vercel Marketplace (`neon-carmine-castle`, connected to the `matness` Vercel project, env vars present in all three environments).
 
-**Architecture:** `src/lib/orders.ts` and `src/lib/profiles.ts` keep their exact current exported function signatures — only their internals change, from PostgREST-over-`fetch` to parameterized SQL via `@neondatabase/serverless`'s `neon()` tagged template. This means `/admin`, the webhook, and every order page need zero changes. Auth swaps from `@supabase/supabase-js`/`@supabase/ssr` to `@neondatabase/auth`: a single `auth` server instance (from `createNeonAuth()`) provides `auth.middleware()`, `auth.handler()` (mounted at a new `/api/auth/[...all]` catch-all route), and `auth.getSession()` (replaces `createServerSupabase().auth.getUser()` everywhere); a single `authClient` (from `createAuthClient()`) provides the client-side calls (`signUp.email`, `signIn.email`, `changePassword`, `requestPasswordReset`, `resetPassword`, `signOut`) that the existing custom-styled forms call instead of the old Supabase equivalents. `orders.customer_id`/`profiles.id` repoint from `auth.users(id)` to `neon_auth."user"(id)` — confirmed live via `psql` against the actual provisioned database (uuid PK, unique email), not guessed.
+**Architecture:** `src/lib/orders.ts` and `src/lib/profiles.ts` keep their exact current exported function signatures — only their internals change, from PostgREST-over-`fetch` to parameterized SQL via `@neondatabase/serverless`'s `neon()` tagged template. This means `/admin`, the webhook, and every order page need zero changes. Auth swaps from `@supabase/supabase-js`/`@supabase/ssr` to `@neondatabase/auth`: a single `auth` server instance (from `createNeonAuth()`) provides `auth.middleware()`, `auth.handler()` (mounted at a new `/api/auth/[...path]` catch-all route), and `auth.getSession()` (replaces `createServerSupabase().auth.getUser()` everywhere); a single `authClient` (from `createAuthClient()`) provides the client-side calls (`signUp.email`, `signIn.email`, `changePassword`, `requestPasswordReset`, `resetPassword`, `signOut`) that the existing custom-styled forms call instead of the old Supabase equivalents. `orders.customer_id`/`profiles.id` repoint from `auth.users(id)` to `neon_auth."user"(id)` — confirmed live via `psql` against the actual provisioned database (uuid PK, unique email), not guessed.
 
 **Tech Stack:** Next.js 15 App Router, React 19, TypeScript, Tailwind v3, Bun. New dependency pair: `@neondatabase/auth` + `@neondatabase/serverless`, replacing `@supabase/supabase-js` + `@supabase/ssr` one-for-one. Everything else (Stripe, Resend) stays zero-SDK REST, unchanged.
 
@@ -297,7 +297,7 @@ curl -s -o /dev/null -w 'account/forgot-password -> %{http_code}\n' http://local
 curl -s -o /dev/null -w 'account/orders (signed out) -> %{http_code} %{redirect_url}\n' http://localhost:3000/account/orders
 curl -s -o /dev/null -w 'account/profile (signed out) -> %{http_code} %{redirect_url}\n' http://localhost:3000/account/profile
 ```
-Expected: `home`, `account/login`, `account/signup`, `account/forgot-password` all `200` (never touched by this middleware — the matcher doesn't include them). `/account/orders` and `/account/profile` redirect (`307`/`302`) to `/account/login` — this may 500 instead of redirecting if it needs the `/api/auth/[...all]` route (Task 5) to exist first; if so, STOP and report rather than guessing a fix — re-read the error to confirm that's genuinely the cause before concluding it's expected.
+Expected: `home`, `account/login`, `account/signup`, `account/forgot-password` all `200` (never touched by this middleware — the matcher doesn't include them). `/account/orders` and `/account/profile` redirect (`307`/`302`) to `/account/login` — this may 500 instead of redirecting if it needs the `/api/auth/[...path]` route (Task 5) to exist first; if so, STOP and report rather than guessing a fix — re-read the error to confirm that's genuinely the cause before concluding it's expected.
 
 - [ ] **Step 5: Commit**
 
@@ -308,12 +308,12 @@ git commit -m "feat: replace hand-rolled Supabase middleware with auth.middlewar
 
 ---
 
-### Task 5: Auth API catch-all route (`src/app/api/auth/[...all]/route.ts`)
+### Task 5: Auth API catch-all route (`src/app/api/auth/[...path]/route.ts`)
 
 New file — did not exist under the Supabase implementation. Mounts Better Auth's request handler, which every `authClient` call (Task 3) talks to same-origin.
 
 **Files:**
-- Create: `src/app/api/auth/[...all]/route.ts`
+- Create: `src/app/api/auth/[...path]/route.ts`
 
 **Interfaces:**
 - Consumes: `auth` from `@/lib/auth/server` (Task 2).
@@ -322,7 +322,7 @@ New file — did not exist under the Supabase implementation. Mounts Better Auth
 - [ ] **Step 1: Create the route**
 
 ```ts
-// src/app/api/auth/[...all]/route.ts
+// src/app/api/auth/[...path]/route.ts
 import { auth } from "@/lib/auth/server";
 
 export const { GET, POST, PUT, DELETE, PATCH } = auth.handler();
@@ -336,7 +336,7 @@ Expected: no errors from this file.
 - [ ] **Step 3: Build**
 
 Run: `bun run build`
-Expected: succeeds; `/api/auth/[...all]` appears in the route list.
+Expected: succeeds; `/api/auth/[...path]` appears in the route list.
 
 - [ ] **Step 4: Manual check — re-run Task 4's curl checks now that this route exists**
 
@@ -351,7 +351,7 @@ Expected: `/account/orders` still redirects (302/307) to `/account/login` since 
 
 ```bash
 git add src/app/api/auth/
-git commit -m "feat: mount Neon Auth's request handler at /api/auth/[...all]"
+git commit -m "feat: mount Neon Auth's request handler at /api/auth/[...path]"
 ```
 
 ---
@@ -1487,7 +1487,7 @@ No commit for this task (verification only). Write a summary of what was tested 
 
 ## Self-Review Notes
 
-- **Spec coverage:** every file-by-file replacement item from `2026-07-20-neon-migration-design.md`'s table is covered: `orders.ts`/`profiles.ts` (Tasks 7–8, exact signatures preserved), `src/lib/supabase/*` → `src/lib/auth/*` (Tasks 2, 3, 6), `middleware.ts` (Task 4), every `/account/*` form (Tasks 9–13), both `/api/account/*` routes (Task 15 — `profile` and `link-guest-orders`), `.env.example`/schema (Task 1). The new `/api/auth/[...all]` route (not in the original Supabase file list, since it didn't exist under that architecture) is Task 5.
+- **Spec coverage:** every file-by-file replacement item from `2026-07-20-neon-migration-design.md`'s table is covered: `orders.ts`/`profiles.ts` (Tasks 7–8, exact signatures preserved), `src/lib/supabase/*` → `src/lib/auth/*` (Tasks 2, 3, 6), `middleware.ts` (Task 4), every `/account/*` form (Tasks 9–13), both `/api/account/*` routes (Task 15 — `profile` and `link-guest-orders`), `.env.example`/schema (Task 1). The new `/api/auth/[...path]` route (not in the original Supabase file list, since it didn't exist under that architecture) is Task 5.
 - **Preserved correctness properties, explicitly re-verified per task:** insert-only idempotency (Task 7, both in the rewritten code and its Step 3 manual check reasoning); exact-match email linking (Task 7's rewrite + doc comment, Task 16 Step 3's live end-to-end proof); the ownership 404-on-any-mismatch property on `/account/orders/[id]` (Task 14 Step 3, explicitly calls out that only the session source changed).
 - **No placeholders:** every code block is complete, copy-pasteable. The one explicitly-deferred-to-implementation item from the design doc (Better Auth's exact client method names) was resolved BEFORE writing this plan by installing the real package and reading its type definitions — Global Constraints documents the confirmed names, and no task says "TBD" or "confirm this later."
 - **Type consistency:** `auth` (Task 2) is the exact name imported in Tasks 4, 5, 14, 15. `authClient` (Task 3) is the exact name imported in Tasks 9–13. `OrderRow`/`OrderStatus`/`OrderItemSnapshot` (Task 7) and `ProfileRow`/`ShippingAddress` (Task 8) are unchanged from the pre-migration code, so no downstream file needs updated type imports.
