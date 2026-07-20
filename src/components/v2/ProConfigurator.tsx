@@ -266,11 +266,12 @@ export default function ProConfigurator() {
             {/* ② leather grade */}
             <div className="mt-6">{stepLabel("02", "Leather grade")}</div>
             <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="Leather grade">
-              {([["luxe", "Luxe Leather", "Best value"], ["nappa", "Nappa Leather", "Most popular"]] as [Material, string, string][]).map(([m, lbl, tag]) => (
+              {([["luxe", "Luxe Leather", "Signature choice", "Premium Synthetic Leather"], ["nappa", "Genuine Nappa Leather", "Most popular", ""]] as [Material, string, string, string][]).map(([m, lbl, tag, sub]) => (
                 <button key={m} type="button" role="radio" aria-checked={material === m} onClick={() => setMaterial(m)} className="rounded-xl px-5 py-4 text-left" style={opt(material === m)}>
                   {material === m && <Check />}
                   <span className="inline-block rounded-full px-2 py-0.5 text-[0.54rem] uppercase tracking-[0.16em]" style={{ ...mono, color: BG, background: m === "nappa" ? accentOnDark : BRASS }}>{tag}</span>
                   <span className="mt-2 block text-[0.66rem] uppercase tracking-[0.18em]" style={{ ...mono, color: SUB }}>{lbl}</span>
+                  {sub && <span className="mt-0.5 block text-[0.6rem]" style={{ color: SUB }}>{sub}</span>}
                   <span className="mt-0.5 block text-2xl" style={serif}>{formatPrice(leatherPrice(m), currency)}</span>
                 </button>
               ))}
