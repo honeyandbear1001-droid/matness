@@ -1,6 +1,7 @@
 import crypto from "crypto";
 import { getCheckoutSession, paymentIntentId, paymentIntentMeta, setPaymentIntentMeta } from "@/lib/stripe";
 import { orderConfirmationEmail, newOrderNotificationEmail, sendEmail } from "@/lib/email";
+import { upsertOrderFromSession, markConfirmationEmailSent } from "@/lib/orders";
 
 export const runtime = "nodejs";
 
@@ -46,6 +47,10 @@ export async function POST(req: Request) {
       // order, and so we can use PI metadata as an idempotency marker (Stripe
       // retries webhooks and fires two event types for async payments).
       const full = await getCheckoutSession(String(session.id));
+      if (full) {
+        const promoCode = full.metadata?.promo_code ?? null;
+        await upsertOrderFromSession(full, promoCode);
+      }
       const email = full?.customer_details?.email;
       const alreadySent = full ? !!paymentIntentMeta(full).confirmation_email_at : false;
       if (full && email && !alreadySent) {
@@ -64,6 +69,7 @@ export async function POST(req: Request) {
           }
           const pi = paymentIntentId(full);
           if (pi) await setPaymentIntentMeta(pi, { confirmation_email_at: new Date().toISOString() });
+          await markConfirmationEmailSent(String(session.id));
         } else if (!sent.skipped) {
           // Transient email failure → 500 so Stripe retries the webhook later.
           return new Response("email failed, retry", { status: 500 });
