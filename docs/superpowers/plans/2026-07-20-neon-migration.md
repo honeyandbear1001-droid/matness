@@ -1182,6 +1182,8 @@ git commit -m "feat: reset-password reads token from URL, calls authClient.reset
 
 `changePassword` requires the current password (unlike Supabase's `updateUser`) — add that field. `signOut` swaps to the new client.
 
+**Correction (found during Task 12's live testing, applies here too):** none of the `authClient.*` calls added in Tasks 9–12 are wrapped in `try/catch`. Live browser testing found that when `authClient.signIn.email` fails, it can throw rather than resolve with `{error}` in at least some real-browser scenarios — with no `try/catch`, the `busy`/`pwBusy` state never resets, so the UI hangs on its loading label forever with no error shown. `changePassword` below is written WITH the required `try/catch` from the start (unlike Tasks 9–12, which are being fixed in a separate follow-up commit before this task runs) — do not remove it.
+
 **Files:**
 - Modify: `src/app/account/profile/ProfileForm.tsx`
 - Modify: `src/app/account/AccountNav.tsx`
@@ -1210,12 +1212,17 @@ Replace the `changePassword` function:
     e.preventDefault();
     setPwBusy(true);
     setPwMsg(null);
-    const { error } = await authClient.changePassword({ newPassword, currentPassword });
-    setPwBusy(false);
-    setPwMsg(error ? (error.message ?? "Could not update password.") : "Password updated.");
-    if (!error) {
-      setNewPassword("");
-      setCurrentPassword("");
+    try {
+      const { error } = await authClient.changePassword({ newPassword, currentPassword });
+      setPwBusy(false);
+      setPwMsg(error ? (error.message ?? "Could not update password.") : "Password updated.");
+      if (!error) {
+        setNewPassword("");
+        setCurrentPassword("");
+      }
+    } catch {
+      setPwBusy(false);
+      setPwMsg("Could not update password. Please try again.");
     }
   };
 ```
@@ -1251,7 +1258,11 @@ Replace the `signOut` function body:
 
 ```tsx
   const signOut = async () => {
-    await authClient.signOut();
+    try {
+      await authClient.signOut();
+    } catch {
+      // best-effort — still navigate home even if the sign-out call itself fails
+    }
     router.push("/");
     router.refresh();
   };
