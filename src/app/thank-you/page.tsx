@@ -8,6 +8,8 @@ import { BG, TEXT, SUB, BRASS, DATUM, LINE, accentOnDark } from "@/components/v2
 import ClearCartOnSuccess from "./ClearCartOnSuccess";
 import PurchaseConversion from "./PurchaseConversion";
 import OrderReceiptCard from "@/components/OrderReceiptCard";
+import CreateAccountPrompt from "./CreateAccountPrompt";
+import { findAuthUserIdByEmail } from "@/lib/orders";
 
 const display = Instrument_Serif({ subsets: ["latin"], weight: "400", display: "swap" });
 const body = Hanken_Grotesk({ subsets: ["latin"], display: "swap" });
@@ -59,6 +61,8 @@ export default async function ThankYou({
   const pending = session?.payment_status === "unpaid"; // FPX / async still clearing
   const lines = session?.line_items?.data ?? [];
   const ref = session?.client_reference_id;
+  const buyerEmail = session?.customer_details?.email;
+  const hasAccount = paid && buyerEmail ? !!(await findAuthUserIdByEmail(buyerEmail)) : false;
 
   const root = {
     "--v2-display": display.style.fontFamily,
@@ -109,6 +113,10 @@ export default async function ThankYou({
             currency={session?.currency}
             readyBy={deliveryWindow()}
           />
+
+          {buyerEmail && !hasAccount && (
+            <CreateAccountPrompt email={buyerEmail} name={session?.customer_details?.name} />
+          )}
 
           <div className="mt-8 flex flex-col items-center gap-4">
             <a href={wa} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-[48px] items-center rounded-full px-7 text-[0.74rem] uppercase tracking-[0.15em]" style={{ ...monoF, border: `1px solid ${TEXT}`, color: TEXT }}>
