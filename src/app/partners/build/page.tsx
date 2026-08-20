@@ -90,15 +90,32 @@ export default async function PartnerBuild() {
         </header>
 
         <main>
-          <ProConfigurator discountBps={discountBps} dealerLabel={label} />
+          {/* Only claim partner pricing when a discount is genuinely applied.
+            * discountBpsForTier returns 0 while a tier's terms are unconfirmed,
+            * and a badge saying "Gold Partner pricing applied" over list prices
+            * would be a lie the partner could check. */}
+          <ProConfigurator
+            discountBps={discountBps}
+            dealerLabel={discountBps > 0 ? label : undefined}
+          />
 
           <p
             className="mx-auto max-w-6xl px-5 py-10 text-[0.72rem] leading-relaxed sm:px-8"
             style={{ fontFamily: monoFam, color: SUB }}
           >
-            Prices shown are your {label} partnership prices and are confidential. Retail promotion
-            codes do not apply to partner orders. Every order placed here is attributed to{" "}
-            {dealer.business_name} and counts toward your six-month tier review.
+            {discountBps > 0 ? (
+              <>
+                Prices shown are your {label} partnership prices and are confidential.
+              </>
+            ) : (
+              <>
+                Your {label} terms are still being finalised, so prices shown are standard list
+                prices. Order now if you wish — we will confirm your partnership pricing with you
+                directly.
+              </>
+            )}{" "}
+            Retail promotion codes do not apply to partner orders. Every order placed here is
+            attributed to {dealer.business_name} and counts toward your six-month tier review.
           </p>
         </main>
       </SwatchProvider>

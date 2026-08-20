@@ -93,3 +93,20 @@ alter table public.orders
 create index if not exists orders_dealer_id_created_at_idx
   on public.orders (dealer_id, created_at desc)
   where dealer_id is not null;
+
+/* ---------------------------------------------------------------------------
+ * Confirmation gate (added 2026-08-20)
+ * The discount_bps values seeded above are PLACEHOLDERS invented to make the
+ * tier machinery testable. Until MATNESS confirms the real commercial terms,
+ * an unconfirmed tier must not be able to discount a live order — otherwise a
+ * made-up number silently sets a partner's price.
+ *
+ * discountBpsForTier() returns 0 for any tier where confirmed = false, so an
+ * active dealer simply pays list price until someone signs the terms off:
+ *
+ *   update public.dealer_tier_pricing
+ *      set discount_bps = <real value>, confirmed = true
+ *    where tier = 'gold';
+ * ------------------------------------------------------------------------ */
+alter table public.dealer_tier_pricing
+  add column if not exists confirmed boolean not null default false;

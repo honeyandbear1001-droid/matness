@@ -32,6 +32,9 @@ export type TierPricing = {
   sets_required: number;
   label: string;
   sort_order: number;
+  /** False until MATNESS signs off the real commercial terms. An unconfirmed
+   *  tier never discounts — see discountBpsForTier. */
+  confirmed: boolean;
 };
 
 /** A dealer row joined with the email of its underlying account, for /admin. */
@@ -93,21 +96,38 @@ export async function listTierPricing(): Promise<TierPricing[]> {
   }
 }
 
-/** Discount in basis points for a tier. Returns 0 on any failure — failing
- *  CLOSED (list price) is the safe direction: a dealer sees a price that is too
- *  high and complains, rather than the business silently losing margin. */
+/** Discount in basis points for a tier.
+ *
+ *  Returns 0 unless the tier is explicitly CONFIRMED. The seeded discounts are
+ *  placeholders, and a made-up number must never be what sets a real partner's
+ *  price — so an unconfirmed tier quietly bills at list until someone signs the
+ *  terms off in the database.
+ *
+ *  Also returns 0 on any failure. Failing CLOSED is the safe direction: a dealer
+ *  sees a price that is too high and tells us, rather than the business silently
+ *  giving away margin. */
 export async function discountBpsForTier(tier: DealerTier): Promise<number> {
   const sql = db();
   if (!sql) return 0;
   try {
     const rows = await sql`
-      select discount_bps from public.dealer_tier_pricing where tier = ${tier} limit 1
+      select discount_bps, confirmed from public.dealer_tier_pricing
+      where tier = ${tier} limit 1
     `;
-    const bps = (rows[0] as { discount_bps: number } | undefined)?.discount_bps;
+    const row = rows[0] as { discount_bps: number; confirmed: boolean } | undefined;
+    if (!row || !row.confirmed) return 0;
+    const bps = row.discount_bps;
     return typeof bps === "number" && bps >= 0 && bps <= 5000 ? bps : 0;
   } catch {
     return 0;
   }
+}
+
+/** True when every tier's commercial terms have been signed off. Drives the
+ *  warning on /admin/dealers. */
+export async function allTiersConfirmed(): Promise<boolean> {
+  const pricing = await listTierPricing();
+  return pricing.length > 0 && pricing.every((p) => p.confirmed);
 }
 
 /* ---------------------------------------------------------------------------

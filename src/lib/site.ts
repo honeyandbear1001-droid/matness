@@ -40,6 +40,15 @@ export const site = {
   regions: ["Malaysia", "Singapore"],
   /* Real contact details from the official MATNESS catalogue. */
   email: "info@matnessmy.com",
+  /* ⚠️ THIS ADDRESS DOES NOT RECEIVE MAIL. Checked 2026-08-20: matnessmy.com
+   * is not a registered domain (whois: "No match"), so it has no nameservers
+   * and no MX — every mail sent to it bounces. The address in the Founding
+   * Program catalogue, info@matness.com, is worse: matness.com belongs to an
+   * unrelated German registrant (created 2013), so mail would reach a stranger.
+   * Until MATNESS has a real mailbox, the site must not advertise either one —
+   * WhatsApp is the working channel. Flip this to true once mail is verified.
+   * TODO(client): register a domain + mailbox, or use a Gmail/Workspace address. */
+  emailReachable: false,
   phoneDisplay: "+60 17-422 8099",
   socials: {
     instagram: { handle: "@matness_carmat", url: "https://instagram.com/matness_carmat" },

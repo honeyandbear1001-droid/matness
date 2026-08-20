@@ -51,7 +51,9 @@ function CheckMark() {
 
 export default function PartnersPage() {
   const wa = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(pp.ctaMessage)}`;
-  const mailto = `mailto:${site.email}?subject=${encodeURIComponent("Founding Partner Program enquiry")}`;
+  // Deliberately no mailto: site.emailReachable is false (see site.ts) — a
+  // partner enquiry sent to a bouncing address is a lost dealer.
+  const tel = `tel:${site.phoneDisplay.replace(/\s/g, "")}`;
   const monoFam = body.style.fontFamily;
 
   return (
@@ -359,11 +361,11 @@ export default function PartnersPage() {
                 WhatsApp {site.phoneDisplay}
               </a>
               <a
-                href={mailto}
+                href={tel}
                 className="inline-flex min-h-[52px] w-full items-center justify-center rounded-full px-8 text-[0.75rem] uppercase tracking-[0.15em] sm:w-auto"
                 style={{ ...mono, border: `1px solid ${LINE}`, color: TEXT }}
               >
-                {site.email}
+                Call {site.phoneDisplay}
               </a>
             </div>
             <a

@@ -110,7 +110,9 @@ export default function V2Footer({ base = "" }: { base?: string } = {}) {
             <ul className="mt-4 space-y-2.5 text-sm">
               <li><a href={wa} target="_blank" rel="noopener noreferrer" className={linkCls} style={brassLink}>WhatsApp · {site.phoneDisplay}</a></li>
               <li><a href={tel} className={linkCls} style={brassLink}>Call {site.phoneDisplay}</a></li>
-              <li><a href={mailto} className={linkCls} style={brassLink}>{site.email}</a></li>
+              {site.emailReachable && (
+                <li><a href={mailto} className={linkCls} style={brassLink}>{site.email}</a></li>
+              )}
               <li><a href={site.socials.instagram.url} target="_blank" rel="noopener noreferrer" className={linkCls} style={brassLink}>Instagram</a></li>
               <li><a href={site.socials.facebook.url} target="_blank" rel="noopener noreferrer" className={linkCls} style={brassLink}>Facebook</a></li>
             </ul>

@@ -109,6 +109,22 @@ export default async function AdminDealers({
           </p>
         )}
 
+        {configured && pricing.some((p) => !p.confirmed) && (
+          <div
+            className="mt-6 rounded-xl px-4 py-3 text-sm leading-relaxed"
+            style={{ border: `1px solid ${DATUM}66`, color: TEXT }}
+          >
+            <strong>Dealer discounts are not confirmed yet.</strong> The percentages below are
+            placeholders, so <strong>no discount is being applied</strong> — every partner is
+            currently billed at list price, however their tier is set. Confirm the real terms with
+            Jessie, then run:
+            <br />
+            <code style={{ color: BRASS }}>
+              update public.dealer_tier_pricing set discount_bps = &lt;bps&gt;, confirmed = true where tier = &apos;gold&apos;;
+            </code>
+          </div>
+        )}
+
         {flash.error && (
           <p
             className="mt-6 rounded-xl px-4 py-3 text-sm"
@@ -137,6 +153,7 @@ export default async function AdminDealers({
                     <th className="py-2 text-left font-normal" style={label}>Tier</th>
                     <th className="py-2 text-left font-normal" style={label}>Discount</th>
                     <th className="py-2 text-left font-normal" style={label}>Sets / 6 mo</th>
+                    <th className="py-2 text-left font-normal" style={label}>Status</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -147,6 +164,9 @@ export default async function AdminDealers({
                         {(p.discount_bps / 100).toFixed(p.discount_bps % 100 ? 2 : 0)}%
                       </td>
                       <td className="py-2.5" style={{ color: SUB }}>{p.sets_required}</td>
+                      <td className="py-2.5" style={{ color: p.confirmed ? BRASS : DATUM }}>
+                        {p.confirmed ? "confirmed" : "placeholder · not applied"}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -155,7 +175,8 @@ export default async function AdminDealers({
             <p className="mt-3 text-[0.72rem] leading-relaxed" style={{ color: SUB }}>
               Discounts are confidential and read only by server code. To change them, update
               <code> public.dealer_tier_pricing</code> directly — they are deliberately not
-              editable from a web form.
+              editable from a web form, because a discount is a commercial term rather than a
+              setting. A tier only discounts once its <code>confirmed</code> flag is true.
             </p>
           </section>
         )}

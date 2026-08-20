@@ -282,8 +282,11 @@ export default async function DealerDashboard() {
         </section>
 
         <footer className="mt-14 border-t pt-6 text-[0.72rem] leading-relaxed" style={{ borderColor: LINE, color: SUB }}>
-          Questions about your partnership? WhatsApp {site.phoneDisplay} or email{" "}
-          <a href={`mailto:${site.email}`} style={{ color: BRASS }}>{site.email}</a>.
+          Questions about your partnership? WhatsApp or call{" "}
+          <a href={`tel:${site.phoneDisplay.replace(/\s/g, "")}`} style={{ color: BRASS }}>
+            {site.phoneDisplay}
+          </a>
+          .
         </footer>
       </div>
     </main>

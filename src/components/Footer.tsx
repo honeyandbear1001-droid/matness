@@ -46,11 +46,13 @@ export default function Footer() {
                   {site.phoneDisplay}
                 </a>
               </li>
-              <li>
-                <a href={`mailto:${site.email}`} className="transition-colors hover:text-foreground">
-                  {site.email}
-                </a>
-              </li>
+              {site.emailReachable && (
+                <li>
+                  <a href={`mailto:${site.email}`} className="transition-colors hover:text-foreground">
+                    {site.email}
+                  </a>
+                </li>
+              )}
               <li className="flex gap-4 pt-1">
                 <a href={site.socials.instagram.url} target="_blank" rel="noopener noreferrer" className="transition-colors hover:text-foreground">
                   Instagram
