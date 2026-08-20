@@ -87,6 +87,18 @@ export function bundleAll(frontRear: number, boot: number): number {
   return Math.round(((frontRear + boot) * 0.95) / 100) * 100;
 }
 
+/** Apply a basis-point discount to a cents amount, rounded to a clean whole
+ *  currency unit — same rule as bundleAll(), so no stray RM 2,781.60 lines.
+ *
+ *  Lives here rather than in dealers.ts because the dealer configurator (a
+ *  CLIENT component) must round identically to the server, or a dealer sees one
+ *  price and is charged another. dealers.ts re-exports it for server callers. */
+export function applyDiscount(cents: number, bps: number): number {
+  if (!bps || bps <= 0) return cents;
+  const safe = Math.min(Math.max(bps, 0), 5000); // hard ceiling: 50% off
+  return Math.round((cents * (10000 - safe)) / 10000 / 100) * 100;
+}
+
 export type Selection = {
   material: Material;
   carType: CarType | null;

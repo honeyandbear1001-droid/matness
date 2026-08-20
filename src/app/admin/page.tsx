@@ -189,11 +189,16 @@ export default async function AdminOrders({
             <Image src="/logo.png" alt="MATNESS" width={160} height={58} className="h-7 w-auto" priority />
             <span style={{ ...label, color: BRASS }}>Orders · Dashboard</span>
           </div>
-          <form method="POST" action="/api/admin/logout">
-            <button type="submit" className="rounded-full px-4 py-2 text-[0.62rem] uppercase tracking-[0.2em]" style={{ border: `1px solid ${LINE}`, color: SUB }}>
-              Log out
-            </button>
-          </form>
+          <div className="flex items-center gap-2">
+            <a href="/admin/dealers" className="rounded-full px-4 py-2 text-[0.62rem] uppercase tracking-[0.2em]" style={{ border: `1px solid ${LINE}`, color: SUB }}>
+              Dealers
+            </a>
+            <form method="POST" action="/api/admin/logout">
+              <button type="submit" className="rounded-full px-4 py-2 text-[0.62rem] uppercase tracking-[0.2em]" style={{ border: `1px solid ${LINE}`, color: SUB }}>
+                Log out
+              </button>
+            </form>
+          </div>
         </header>
 
         {/* Stripe quick-links */}

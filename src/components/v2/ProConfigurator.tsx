@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
   BRANDS, CURRENCIES, FALLBACK_TIERS, fetchTiers, formatPrice,
-  priceForSelection, deliveryWindow, bundleAll,
+  priceForSelection, deliveryWindow, bundleAll, applyDiscount,
   type CarType, type CurrencyCode, type Coverage, type Layer, type Material, type Tier,
 } from "@/lib/pricing";
 import { addItem } from "@/lib/cart";
@@ -36,7 +36,18 @@ function Check() {
   );
 }
 
-export default function ProConfigurator() {
+/* `discountBps` puts the sheet into DEALER mode: every price shown is the
+ * signed-in partner's tier price. The number is resolved server-side from a
+ * verified session and passed in — it is never chosen by the client, and
+ * /api/checkout re-derives it independently, so a tampered value changes the
+ * display only and is corrected at checkout. */
+export default function ProConfigurator({
+  discountBps = 0,
+  dealerLabel,
+}: {
+  discountBps?: number;
+  dealerLabel?: string;
+} = {}) {
   const { colour } = useSwatch();
   const sectionRef = useRef<HTMLElement | null>(null);
   const vehicleRef = useRef<HTMLDivElement | null>(null);
@@ -89,12 +100,17 @@ export default function ProConfigurator() {
 
   const effLayer: Layer | null = carType === "mpv" ? layer : null;
   const ready = Boolean(brand && model.trim() && year);
+  // Dealer pricing is applied to each computed TOTAL, in exactly the order
+  // /api/checkout applies it (discount after the bundle maths, never before) —
+  // otherwise the sheet would quote a price the server does not honour.
+  const dp = (cents: number) => applyDiscount(cents, discountBps);
   const leatherPrice = (m: Material) =>
-    priceForSelection(tiers, { material: m, carType, layer: effLayer, coverage: "front_rear" }, currency).frontRear;
-  const sel = priceForSelection(tiers, { material, carType, layer: effLayer, coverage }, currency);
-  const covPrice = (c: Coverage) => (c === "boot" ? sel.boot : c === "all" ? bundleAll(sel.frontRear, sel.boot) : sel.frontRear);
+    dp(priceForSelection(tiers, { material: m, carType, layer: effLayer, coverage: "front_rear" }, currency).frontRear);
+  const raw = priceForSelection(tiers, { material, carType, layer: effLayer, coverage }, currency);
+  const sel = { frontRear: dp(raw.frontRear), boot: dp(raw.boot), total: dp(raw.total) };
+  const covPrice = (c: Coverage) => (c === "boot" ? sel.boot : c === "all" ? dp(bundleAll(raw.frontRear, raw.boot)) : sel.frontRear);
   const saveAll = sel.frontRear + sel.boot - covPrice("all");
-  const fromPrice = priceForSelection(tiers, { material: "luxe", carType: "sedan", layer: null, coverage: "front_rear" }, currency).frontRear;
+  const fromPrice = dp(priceForSelection(tiers, { material: "luxe", carType: "sedan", layer: null, coverage: "front_rear" }, currency).frontRear);
 
   const coverageLabel = COVERAGES.find((c) => c.value === coverage)?.label ?? "";
   const vehicleLabel = `${brand} ${model.trim()} ${year}${` · ${String(carType).toUpperCase()}`}${carType === "mpv" ? ` ${layer}-layer` : ""}`;
@@ -178,7 +194,12 @@ export default function ProConfigurator() {
       <div className="mx-auto max-w-6xl">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="text-[0.7rem] uppercase tracking-[0.3em]" style={{ ...mono, color: DATUM }}>The Order Sheet · Build &amp; Buy</p>
+            <p className="text-[0.7rem] uppercase tracking-[0.3em]" style={{ ...mono, color: DATUM }}>{dealerLabel ? "Partner Order Sheet" : "The Order Sheet · Build & Buy"}</p>
+            {dealerLabel && (
+              <p className="mt-2 inline-block rounded-full px-3 py-1 text-[0.62rem] uppercase tracking-[0.18em]" style={{ ...mono, border: `1px solid ${BRASS}66`, color: BRASS }}>
+                {dealerLabel} pricing applied
+              </p>
+            )}
             <h2 className="mt-3 text-[2.3rem] leading-[1.02] sm:text-5xl" style={serif}>Tailored to your vehicle. Made exclusively to order.</h2>
             <p className="mt-2 text-sm" style={{ color: SUB }}>Bespoke sets from <span style={{ color: accentOnDark }}>{formatPrice(fromPrice, currency)}</span> · laser-measured · made to order.</p>
           </div>

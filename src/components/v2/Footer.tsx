@@ -10,7 +10,9 @@ const FOOT = "#100B06"; // deepest ground
  * card + local rails via Stripe — card brands + FPX + GrabPay. */
 const PAYMENTS = ["Visa", "Mastercard", "Amex", "FPX", "GrabPay"];
 
-export default function V2Footer() {
+/* `base` prefixes the on-page anchors so the footer also works on routes
+ * other than "/" (e.g. /partners), where a bare "#configurator" is dead. */
+export default function V2Footer({ base = "" }: { base?: string } = {}) {
   const wa = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent("Hi MATNESS! I'd like a quote for custom leather mats. My vehicle is: ")}`;
   const tel = `tel:${site.phoneDisplay.replace(/\s/g, "")}`;
   const mailto = `mailto:${site.email}`;
@@ -21,23 +23,24 @@ export default function V2Footer() {
   // Every entry points to a real on-page section, route or contact channel —
   // no dead links.
   const siteLinks: { label: string; href: string; external?: boolean }[] = [
-    { label: "Home", href: "#top" },
-    { label: "Build & Buy", href: "#configurator" },
-    { label: "The Cars", href: "#lookbook" },
-    { label: "Total Coverage", href: "#coverage" },
-    { label: "Our Atelier", href: "#atelier" },
-    { label: "How to Install", href: "#install" },
-    { label: "What's Included", href: "#included" },
-    { label: "FAQ", href: "#faq" },
+    { label: "Home", href: `${base}#top` },
+    { label: "Build & Buy", href: `${base}#configurator` },
+    { label: "The Cars", href: `${base}#lookbook` },
+    { label: "Total Coverage", href: `${base}#coverage` },
+    { label: "Our Atelier", href: `${base}#atelier` },
+    { label: "How to Install", href: `${base}#install` },
+    { label: "What's Included", href: `${base}#included` },
+    { label: "FAQ", href: `${base}#faq` },
+    { label: "Become a Dealer", href: "/partners" },
     { label: "Contact Us", href: wa, external: true },
   ];
 
   // Policy links point to the FAQ, which documents shipping, returns and
   // warranty today. TODO(client): promote these to dedicated policy pages.
   const policies: { label: string; href: string }[] = [
-    { label: "Warranty & Returns", href: "#faq" },
-    { label: "Shipping", href: "#faq" },
-    { label: "FAQ", href: "#faq" },
+    { label: "Warranty & Returns", href: `${base}#faq` },
+    { label: "Shipping", href: `${base}#faq` },
+    { label: "FAQ", href: `${base}#faq` },
   ];
 
   return (
@@ -48,7 +51,7 @@ export default function V2Footer() {
         <div className="grid gap-x-10 gap-y-12 md:grid-cols-[1.5fr_1fr_1.2fr_1fr]">
           {/* Brand */}
           <div>
-            <a href="#top" aria-label="MATNESS home" className="inline-block">
+            <a href={`${base}#top`} aria-label="MATNESS home" className="inline-block">
               <Image src="/logo.png" alt="MATNESS" width={200} height={72} className="h-11 w-auto" />
             </a>
             <p className="mt-3 text-[0.7rem] uppercase tracking-[0.25em]" style={{ ...mono, color: BRASS }}>Luxurious Inside Out</p>
@@ -107,11 +110,13 @@ export default function V2Footer() {
             <ul className="mt-4 space-y-2.5 text-sm">
               <li><a href={wa} target="_blank" rel="noopener noreferrer" className={linkCls} style={brassLink}>WhatsApp · {site.phoneDisplay}</a></li>
               <li><a href={tel} className={linkCls} style={brassLink}>Call {site.phoneDisplay}</a></li>
-              <li><a href={mailto} className={linkCls} style={brassLink}>{site.email}</a></li>
+              {site.emailReachable && (
+                <li><a href={mailto} className={linkCls} style={brassLink}>{site.email}</a></li>
+              )}
               <li><a href={site.socials.instagram.url} target="_blank" rel="noopener noreferrer" className={linkCls} style={brassLink}>Instagram</a></li>
               <li><a href={site.socials.facebook.url} target="_blank" rel="noopener noreferrer" className={linkCls} style={brassLink}>Facebook</a></li>
             </ul>
-            <a href="#configurator" className="mt-6 inline-flex min-h-[48px] items-center justify-center rounded-full px-7 text-[0.75rem] uppercase tracking-[0.15em]" style={{ ...mono, background: TEXT, color: FOOT }}>
+            <a href={`${base}#configurator`} className="mt-6 inline-flex min-h-[48px] items-center justify-center rounded-full px-7 text-[0.75rem] uppercase tracking-[0.15em]" style={{ ...mono, background: TEXT, color: FOOT }}>
               Build &amp; Buy →
             </a>
           </div>

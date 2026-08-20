@@ -51,7 +51,10 @@ const jsonLd = {
   "@graph": [
     {
       "@type": "Organization", name: site.name, url: site.url, logo: `${site.url}/logo.png`,
-      description: site.description, email: site.email, telephone: site.phoneDisplay, slogan: site.tagline,
+      description: site.description, telephone: site.phoneDisplay, slogan: site.tagline,
+      // email deliberately omitted while site.emailReachable is false — publishing
+      // an unroutable address in Organization schema sends enquiries into a void.
+      ...(site.emailReachable ? { email: site.email } : {}),
       areaServed: "Worldwide", sameAs: [site.socials.instagram.url, site.socials.facebook.url],
       founder: { "@type": "Person", name: "Jessie Kang" },
     },
