@@ -6,6 +6,7 @@
 import { neon } from "@neondatabase/serverless";
 import type { StripeSession } from "@/lib/stripe";
 import { shippingDetails, paymentIntentId } from "@/lib/stripe";
+import { dealerMetaForSession, setCountForSession } from "@/lib/dealers";
 
 export type OrderStatus = "processing" | "shipped" | "delivered" | "cancelled";
 
@@ -35,6 +36,11 @@ export type OrderRow = {
   created_at: string;
   shipped_at: string | null;
   confirmation_email_at: string | null;
+  /* Dealer attribution — null on every retail order. */
+  dealer_id: string | null;
+  dealer_tier: string | null;
+  dealer_discount_bps: number | null;
+  set_count: number;
 };
 
 function db() {
@@ -86,17 +92,26 @@ export async function upsertOrderFromSession(
       currency: (li.currency || session.currency || "myr").toLowerCase(),
     }));
 
+    // Dealer attribution, stamped onto the session by /api/checkout from a
+    // verified session — never from anything the buyer could set. tier and
+    // discount are SNAPSHOTS: a later tier change must not rewrite the
+    // commercial history of an order that already shipped.
+    const dealer = dealerMetaForSession(session);
+    const setCount = setCountForSession(session);
+
     await sql`
       insert into public.orders (
         id, customer_id, guest_email, customer_name, customer_phone, status,
         amount_total_cents, currency, items, shipping, promo_code,
-        stripe_payment_intent_id
+        stripe_payment_intent_id, dealer_id, dealer_tier, dealer_discount_bps,
+        set_count
       ) values (
         ${session.id}, ${customerId}, ${email.toLowerCase()},
         ${session.customer_details?.name ?? null}, ${session.customer_details?.phone ?? null},
         'processing', ${session.amount_total ?? 0}, ${(session.currency || "myr").toLowerCase()},
         ${JSON.stringify(items)}::jsonb, ${JSON.stringify(shippingDetails(session))}::jsonb,
-        ${promoCode}, ${paymentIntentId(session)}
+        ${promoCode}, ${paymentIntentId(session)}, ${dealer.dealerId}, ${dealer.tier},
+        ${dealer.discountBps}, ${setCount}
       )
     `;
     return true;

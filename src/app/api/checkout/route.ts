@@ -11,6 +11,13 @@ import {
 } from "@/lib/pricing";
 import { WHATSAPP_NUMBER } from "@/lib/site";
 import { PROMO_CODE } from "@/lib/promo";
+import { auth } from "@/lib/auth/server";
+import {
+  applyDiscount,
+  discountBpsForTier,
+  getActiveDealerForUser,
+  setCountForItems,
+} from "@/lib/dealers";
 
 export const runtime = "nodejs";
 
@@ -70,6 +77,29 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Empty order" }, { status: 400 });
   }
 
+  // Dealer pricing. The dealer is resolved from the VERIFIED session cookie and
+  // never from the request body — a retail buyer cannot obtain dealer pricing by
+  // posting a dealer_id, exactly as they cannot inject a bigger promo discount
+  // (see the promotion-code note below). Only an ACTIVE dealer gets a discount;
+  // pending and suspended partners pay list price.
+  let dealer: { id: string; tier: string } | null = null;
+  let discountBps = 0;
+  try {
+    const { data: session } = await auth.getSession();
+    const userId = session?.user?.id;
+    if (userId) {
+      const d = await getActiveDealerForUser(userId);
+      if (d) {
+        dealer = { id: d.id, tier: d.tier };
+        discountBps = await discountBpsForTier(d.tier);
+      }
+    }
+  } catch {
+    // No session, or auth/db unavailable → list price. Failing closed here means
+    // a dealer occasionally sees a price that is too high (and tells us), rather
+    // than the business silently giving away margin.
+  }
+
   // Authoritative server-side pricing — recompute, never trust the client.
   const tiers = await fetchTiers();
   const priced = items.map((it) => {
@@ -78,9 +108,14 @@ export async function POST(req: Request) {
       { material: it.material, carType: it.carType, layer: it.layer, coverage: it.coverage },
       currency
     );
-    return { ...it, qty: Math.max(1, it.qty ?? 1), unitAmount: total };
+    return {
+      ...it,
+      qty: Math.max(1, it.qty ?? 1),
+      unitAmount: applyDiscount(total, discountBps),
+    };
   });
   const totalCents = priced.reduce((n, i) => n + i.unitAmount * i.qty, 0);
+  const setCount = setCountForItems(priced);
 
   const origin =
     req.headers.get("origin") ||
@@ -115,8 +150,12 @@ export async function POST(req: Request) {
     // promotion-code id lives server-side, so a tampered request can't inject a
     // bigger discount. Stripe forbids `discounts` + `allow_promotion_codes`
     // together, so these are mutually exclusive.
-    const promoId = process.env.STRIPE_PROMO_CODE_ID;
-    if (promoId && body.promo === PROMO_CODE) {
+    // Dealer orders are already priced at partnership terms, so retail promo
+    // codes do not stack on top of them.
+    const promoId = dealer ? null : process.env.STRIPE_PROMO_CODE_ID;
+    if (dealer) {
+      // no discounts and no promo-code field at all for dealer checkouts
+    } else if (promoId && body.promo === PROMO_CODE) {
       params.set("discounts[0][promotion_code]", promoId); // auto-apply, no typing
     } else {
       params.set("allow_promotion_codes", "true"); // buyer can type MATNESS100
@@ -159,6 +198,15 @@ export async function POST(req: Request) {
     // Session-level metadata for fulfilment (kept compact — Stripe caps values at 500 chars).
     params.set("metadata[order_ref]", orderRef);
     params.set("metadata[currency]", currency);
+    // Dealer attribution + tier progress, carried to the webhook. set_count is
+    // stamped for EVERY order (retail included) so the definition of a "set"
+    // stays in one place; it only means anything when dealer_id is present.
+    params.set("metadata[set_count]", String(setCount));
+    if (dealer) {
+      params.set("metadata[dealer_id]", dealer.id);
+      params.set("metadata[dealer_tier]", dealer.tier);
+      params.set("metadata[dealer_discount_bps]", String(discountBps));
+    }
     priced.slice(0, 8).forEach((it, idx) => {
       const grade = it.material === "nappa" ? "Nappa" : "Luxe";
       params.set(

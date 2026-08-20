@@ -663,3 +663,117 @@ export const finalCta = {
   message:
     "Hi MATNESS! I'm interested in custom leather car mats. Can you send me a quote? My vehicle is: ",
 } as const;
+
+/* ----------------------------------------------------------------------------
+ *  Founding Partner Program (B2B)
+ *  Source: "Matness Founding Program" catalogue supplied by the client.
+ *  Copy is verbatim-faithful to that document — tier requirements and benefits
+ *  are contractual, so do not paraphrase them without client sign-off.
+ * ------------------------------------------------------------------------- */
+export const partnerProgram = {
+  eyebrow: "Founding Partner Program",
+  headline: "Partner With MATNESS",
+  intro:
+    "MATNESS is a premium automotive interior brand specialising in bespoke dual-layer leather car mats crafted for comfort, protection and refined driving experiences.",
+  intro2:
+    "Our Founding Partner Program is designed to collaborate with selected automotive businesses who share the same commitment to premium customer experiences and quality-driven services.",
+  cta: "Apply on WhatsApp",
+  ctaMessage:
+    "Hi MATNESS! I'd like to apply for the Founding Partner Program. My business is: ",
+
+  why: {
+    eyebrow: "Why Partner With MATNESS",
+    title: "Premium positioning, zero stock burden",
+    points: [
+      "Premium bespoke automotive interior positioning",
+      "Custom-made fitment with no stock burden",
+      "High-quality dual-layer leather materials",
+      "Suitable for premium vehicle owners",
+      "Marketing and branding support",
+      "Long-term dealer partnership opportunities",
+    ],
+  },
+
+  tiers: {
+    eyebrow: "Partnership Tiers",
+    title: "Four tiers. One standard.",
+    sub: "Tier placement is based on committed volume over a rolling six-month period.",
+    rows: [
+      {
+        name: "Authorized Partner",
+        requirement: "No minimum order requirement",
+        benefits: ["Official dealer pricing", "Marketing materials", "Product support"],
+      },
+      {
+        name: "Silver Partner",
+        requirement: "15 sets within 6 months",
+        benefits: ["Enhanced dealer pricing", "Priority production support", "Social media support"],
+      },
+      {
+        name: "Gold Partner",
+        requirement: "30 sets within 6 months",
+        benefits: [
+          "Premium pricing tier",
+          "Lead referral priority",
+          "Area protection consideration",
+          "Eligibility for annual performance incentives",
+        ],
+      },
+      {
+        name: "Elite Partner",
+        requirement: "50 sets within 6 months",
+        benefits: [
+          "Highest partnership pricing tier",
+          "Strategic collaboration opportunities",
+          "Premium marketing support",
+          "Exclusive campaign participation",
+        ],
+      },
+    ],
+  },
+
+  review: {
+    eyebrow: "Partnership Review Policy",
+    title: "Reviewed every six months",
+    paragraphs: [
+      "Partner status will be reviewed every 6 months based on cumulative sales performance and overall partnership contribution.",
+      "Partners who are unable to maintain the required performance criteria may be adjusted to the corresponding partnership tier.",
+    ],
+  },
+
+  incentives: {
+    eyebrow: "Annual Performance Incentives",
+    title: "Selected high-performing partners may qualify for exclusive MATNESS appreciation rewards",
+    items: [
+      "3D2N luxury staycation",
+      "Fine dining experiences",
+      "Exclusive partner appreciation events",
+      "Premium MATNESS gifts",
+      "Future overseas incentive campaigns",
+    ],
+    note: "Incentive campaigns are subject to annual arrangements by MATNESS.",
+  },
+
+  dashboard: {
+    eyebrow: "Dealer Dashboard",
+    title: "Your performance, always visible",
+    sub: "Dealers may access a dedicated portal to view their current tier, sales performance, progress to next tier, lifetime sales and partnership benefits.",
+    items: [
+      "Current partnership tier",
+      "Sales performance",
+      "Progress to next tier",
+      "Lifetime sales",
+      "Partnership benefits",
+    ],
+    /* The portal is live at /partners/dashboard (dealer accounts, tier pricing
+     * and order attribution all ship together). Set false to hide the sign-in
+     * link again without removing the section. */
+    live: true,
+  },
+
+  contact: {
+    eyebrow: "Contact",
+    name: "Jessie Kang",
+    role: "Founder",
+  },
+} as const;
