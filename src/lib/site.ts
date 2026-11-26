@@ -37,7 +37,7 @@ export const site = {
   url: process.env.NEXT_PUBLIC_SITE_URL || "https://matness.co",
   description:
     "Hand-crafted, custom-fit dual-layer leather car mats engineered for the world's finest automobiles. Laser-measured to your vehicle, hand-stitched to order. Delivered worldwide.",
-  regions: ["Malaysia", "Singapore"],
+  regions: ["Malaysia"],
   /* Real contact details from the official MATNESS catalogue. */
   email: "info@matnessmy.com",
   phoneDisplay: "+60 17-422 8099",
@@ -77,7 +77,7 @@ export const hero = {
   // One-line dream outcome — what they actually get.
   promise:
     "The first thing you see when the door opens. The last detail your car was missing.",
-  sub: "Dual-layer leather mats, laser-measured to your exact make, model and year, then hand-stitched to order. Flawless fit. First-class feel. Free quote on WhatsApp in minutes — no deposit.",
+  sub: "Dual-layer leather mats, laser-measured to your exact make, model and year, then hand-stitched to order. Flawless fit. First-class feel. Free quote on WhatsApp in minutes.",
   primaryCta: "Get My Free Quote on WhatsApp",
   secondaryCta: "See the colour range",
   quoteMessage:
@@ -366,7 +366,7 @@ export const valueProps = [
   },
   {
     title: "Hand-Made to Order in 5–7 Days",
-    desc: "Hand-stitched to your spec and shipped worldwide, then fitted in minutes — no tools. Malaysia & Singapore usually arrive in 5–7 working days.",
+    desc: "Hand-stitched to your spec and shipped worldwide, then fitted in minutes — no tools. Malaysia orders usually arrive in 5–7 working days.",
   },
 ] as const;
 
@@ -442,7 +442,7 @@ export const offer = {
   bonus: {
     label: "Plus a free personal colour-match",
     detail:
-      "Send your vehicle and we'll help you choose the perfect leather and stitching for your exact cabin — no obligation, no deposit.",
+      "Send your vehicle and we'll help you choose the perfect leather and stitching for your exact cabin — no obligation.",
   },
   // Honest urgency from the REAL made-to-order lead time (no invented scarcity).
   urgency:
@@ -532,7 +532,7 @@ export const testimonials = [
   {
     quote:
       "I've bought 'custom' mats before that were anything but. These actually are. The leather and stitching feel factory-fitted.",
-    attribution: "Porsche Cayenne · Singapore",
+    attribution: "Porsche Cayenne",
   },
   {
     quote:
@@ -601,7 +601,7 @@ export const faqs = [
     q: "How much does a MATNESS set cost?",
     // TODO(client): add a real starting price / range to cut "blind bounce",
     // e.g. "Sets typically start from RM___ and depend on…". Keep it truthful.
-    a: "Pricing depends on your vehicle, the leather edition you choose and any custom detailing — stitching, pattern or embroidery. Because every set is bespoke, we give you an exact, no-obligation quote on WhatsApp in minutes. There's no deposit to get a price.",
+    a: "Pricing depends on your vehicle, the leather edition you choose and any custom detailing — stitching, pattern or embroidery. Because every set is bespoke, we give you an exact, no-obligation quote on WhatsApp in minutes.",
   },
   {
     q: "Are the mats custom-made for my car?",
@@ -629,7 +629,7 @@ export const faqs = [
   },
   {
     q: "Where do you deliver?",
-    a: "We ship worldwide. Malaysia & Singapore orders usually arrive within 5–7 working days; international takes a little longer. Message us on WhatsApp and we'll confirm timing and shipping for your country.",
+    a: "We ship worldwide. Malaysia orders usually arrive within 5–7 working days; international takes a little longer. Message us on WhatsApp and we'll confirm timing and shipping for your country.",
   },
   {
     q: "How do I install and clean them?",
@@ -657,7 +657,7 @@ export const brandStory = {
 export const finalCta = {
   eyebrow: "Your Car Is Waiting",
   headline: "Give the Floor the Same Standard as the Drive",
-  sub: "Tell us your vehicle.\n\nWe'll prepare a personalised quotation within minutes during business hours.\n\nNo obligation. No deposit required.",
+  sub: "Tell us your vehicle.\n\nWe'll prepare a personalised quotation within minutes during business hours.\n\nNo obligation.",
   cta: "Get My Free Quote on WhatsApp",
   reassurance: "Free quote · Guaranteed fit · Made to order",
   message:

@@ -67,7 +67,6 @@ export default function ProConfigurator() {
   // Light region default (manual override always wins).
   useEffect(() => {
     const lang = navigator.language || "";
-    if (/-SG/i.test(lang)) setCurrency("SGD");
   }, []);
   // Returning from a cancelled Stripe session — reassure, nothing is lost.
   useEffect(() => {
@@ -183,7 +182,7 @@ export default function ProConfigurator() {
             <p className="mt-2 text-sm" style={{ color: SUB }}>Bespoke sets from <span style={{ color: accentOnDark }}>{formatPrice(fromPrice, currency)}</span> · laser-measured · made to order.</p>
           </div>
           <div className="inline-flex overflow-hidden rounded-full" style={{ border: `1px solid ${LINE}` }} role="radiogroup" aria-label="Currency">
-            {(Object.keys(CURRENCIES) as CurrencyCode[]).map((c) => (
+            {(Object.keys(CURRENCIES) as CurrencyCode[]).filter((c) => c !== "SGD").map((c) => (
               <button key={c} type="button" role="radio" aria-checked={currency === c} onClick={() => setCurrency(c)} className="px-3.5 py-2 text-[0.7rem] uppercase tracking-widest"
                 style={{ ...mono, background: currency === c ? TEXT : "transparent", color: currency === c ? BG : SUB }}>{c}</button>
             ))}

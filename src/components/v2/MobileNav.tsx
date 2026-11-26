@@ -100,7 +100,7 @@ export default function MobileNav() {
           <div className="mt-auto px-6 pb-[calc(2rem+env(safe-area-inset-bottom))] pt-10 text-[0.72rem] leading-relaxed" style={{ ...mono, color: SUB }}>
             <a href={`tel:${site.phoneDisplay.replace(/\s/g, "")}`} className="block transition-colors" style={{ color: BRASS }}>{site.phoneDisplay}</a>
             <a href={`mailto:${site.email}`} className="mt-1 block">{site.email}</a>
-            <p className="mt-3">Designed in Singapore · delivered worldwide</p>
+            <p className="mt-3">Delivered worldwide</p>
           </div>
 
           <style>{`.mn-in{animation:mnFade .22s ease}@keyframes mnFade{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){.mn-in{animation:none}}`}</style>

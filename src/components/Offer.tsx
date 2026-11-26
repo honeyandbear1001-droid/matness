@@ -72,7 +72,7 @@ export default function Offer() {
           </WhatsAppButton>
         </div>
         <p className="mt-4 text-xs uppercase tracking-[0.2em] text-muted-foreground">
-          Free quote · No deposit · Reply in minutes
+          Free quote · Reply in minutes
         </p>
       </Reveal>
     </section>

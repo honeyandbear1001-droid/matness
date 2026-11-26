@@ -19,7 +19,7 @@ import { faqs, finalCta, offer, WHATSAPP_NUMBER } from "@/lib/site";
 
 /* Real starting figure fills the price FAQ to kill blind bounce. */
 const PRICE_ANSWER =
-  "Prices start from RM1259.\n\nEvery MATNESS set is made to order, so the final price depends on:\n• Vehicle model\n• Leather edition\n• Colour & stitching\n• Optional embroidery\n\nWe'll provide a personalised quotation on WhatsApp within minutes — with no obligation and no deposit required.";
+  "Prices start from RM1259.\n\nEvery MATNESS set is made to order, so the final price depends on:\n• Vehicle model\n• Leather edition\n• Colour & stitching\n• Optional embroidery\n\nWe'll provide a personalised quotation on WhatsApp within minutes — with no obligation.";
 
 /* All 11 FAQs, price first, with the RM899 starting figure filled in. */
 const ROWS = (() => {

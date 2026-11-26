@@ -159,12 +159,6 @@ export default function ValueStack() {
         >
           <div className="flex flex-col gap-7 p-7 sm:p-9 lg:flex-row lg:items-center lg:justify-between lg:gap-10">
             <div className="lg:max-w-xl">
-              <span
-                className="inline-block rounded-full px-3 py-1 text-[0.6rem] uppercase tracking-[0.24em]"
-                style={{ ...mono, background: BG2, color: BRASS, border: `1px solid ${BRASS}40` }}
-              >
-                Complimentary · No Deposit Required
-              </span>
               <h3
                 className="mt-4 text-2xl leading-tight sm:text-3xl"
                 style={{ fontFamily: "var(--v2-display)", color: TEXT }}

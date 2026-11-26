@@ -86,8 +86,6 @@ export default function V2Footer() {
             <h3 className="text-[0.7rem] uppercase tracking-[0.22em]" style={{ ...mono, color: TEXT }}>MATNESS HQ</h3>
             <address className="mt-4 text-sm not-italic leading-relaxed" style={{ color: SUB }}>
               {site.company.entity}<br />
-              {site.company.addressLines.map((line) => <span key={line}>{line}<br /></span>)}
-              <span className="text-[0.72rem]">Reg. No. {site.company.regNo}</span>
             </address>
 
             <h3 className="mt-7 text-[0.7rem] uppercase tracking-[0.22em]" style={{ ...mono, color: TEXT }}>Business Hours</h3>
@@ -144,7 +142,7 @@ export default function V2Footer() {
         </div>
 
         <div className="mt-8 flex flex-col gap-2 text-[0.7rem]" style={{ ...mono, color: SUB }}>
-          <p>Designed in Singapore · delivered worldwide. Available across Malaysia, Singapore & Brunei, Thailand & Hong Kong.</p>
+          <p>Delivered worldwide. Available across Malaysia, Brunei, Thailand & Hong Kong.</p>
           <p>Vehicle marques shown for fitment reference only; MATNESS is not affiliated with or endorsed by these manufacturers.</p>
         </div>
       </div>

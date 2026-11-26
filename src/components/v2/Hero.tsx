@@ -84,7 +84,7 @@ export default function V2Hero() {
             </a>
           </div>
           <p className="mt-4 text-[0.7rem] uppercase tracking-[0.18em]" style={{ fontFamily: "var(--v2-mono)", color: SUB }}>
-            Free quote · No deposit · Made to order in 5–7 days
+            Free quote · Made to order in 5–7 days
           </p>
 
           <div className="mt-8 flex items-center gap-3">

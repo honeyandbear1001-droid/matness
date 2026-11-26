@@ -31,7 +31,6 @@ export const metadata: Metadata = {
     "luxury car mats",
     "bespoke floor mats",
     "car mats Malaysia",
-    "car mats Singapore",
     "MATNESS",
   ],
   authors: [{ name: site.name }],
