@@ -11,6 +11,7 @@ import {
 } from "@/lib/pricing";
 import { WHATSAPP_NUMBER } from "@/lib/site";
 import { PROMO_CODE } from "@/lib/promo";
+import { INSTALL_FEE, locationsFor } from "@/lib/install";
 
 export const runtime = "nodejs";
 
@@ -57,6 +58,7 @@ export async function POST(req: Request) {
     currency?: CurrencyCode;
     idempotencyKey?: string;
     promo?: string;
+    install?: { type?: string; locationId?: string };
   };
   try {
     body = await req.json();
@@ -80,7 +82,16 @@ export async function POST(req: Request) {
     );
     return { ...it, qty: Math.max(1, it.qty ?? 1), unitAmount: total };
   });
-  const totalCents = priced.reduce((n, i) => n + i.unitAmount * i.qty, 0);
+  // Shop installation: fee + location resolved server-side from the allowlist.
+  let installLoc: ReturnType<typeof locationsFor>[number] | undefined;
+  if (body.install?.type === "shop") {
+    installLoc = locationsFor(currency).find((l) => l.id === body.install?.locationId);
+    if (!installLoc) {
+      return NextResponse.json({ error: "Invalid installation location" }, { status: 400 });
+    }
+  }
+  const installFee = installLoc ? INSTALL_FEE[currency] ?? 0 : 0;
+  const totalCents = priced.reduce((n, i) => n + i.unitAmount * i.qty, 0) + installFee;
 
   const origin =
     req.headers.get("origin") ||
@@ -156,6 +167,18 @@ export async function POST(req: Request) {
       params.set(`${p}[price_data][product_data][metadata][coverage]`, it.coverage);
     });
 
+    if (installLoc) {
+      const p = `line_items[${priced.length}]`;
+      params.set(`${p}[quantity]`, "1");
+      params.set(`${p}[price_data][currency]`, currency.toLowerCase());
+      params.set(`${p}[price_data][unit_amount]`, String(installFee));
+      params.set(`${p}[price_data][product_data][name]`, `Shop installation — ${installLoc.name}`);
+      params.set(`${p}[price_data][product_data][description]`, `${installLoc.address} · We'll WhatsApp you to book an appointment`);
+      params.set(`${p}[price_data][product_data][metadata][kind]`, "installation");
+    }
+    params.set("metadata[install]", installLoc ? "shop" : "self");
+    if (installLoc) params.set("metadata[install_location]", `${installLoc.name} | ${installLoc.address}`.slice(0, 480));
+
     // Session-level metadata for fulfilment (kept compact — Stripe caps values at 500 chars).
     params.set("metadata[order_ref]", orderRef);
     params.set("metadata[currency]", currency);
@@ -202,8 +225,11 @@ export async function POST(req: Request) {
     )
     .join("\n");
   const message =
-    `Hi MATNESS! I'd like to order:\n${lines}\n\n` +
-    `Total: ${formatPrice(totalCents, currency)} (${currency})\n` +
+    `Hi MATNESS! I'd like to order:\n${lines}\n` +
+    (installLoc
+      ? `Installation: shop install at ${installLoc.name}, ${installLoc.address} (${formatPrice(installFee, currency)})\n`
+      : `Installation: I'll install myself\n`) +
+    `\nTotal: ${formatPrice(totalCents, currency)} (${currency})\n` +
     `Please confirm fitment and send me the payment details.`;
   const whatsappUrl = `https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
   return NextResponse.json({ whatsappUrl, mode: "whatsapp", orderRef });

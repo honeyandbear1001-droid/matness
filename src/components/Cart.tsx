@@ -10,6 +10,7 @@ import { formatPrice } from "@/lib/pricing";
 import { trackInitiateCheckout } from "@/lib/analytics";
 import { WHATSAPP_NUMBER } from "@/lib/site";
 import { PROMO_CODE, PROMO_LS } from "@/lib/promo";
+import { INSTALL_FEE, locationsFor, mapsUrl, type InstallType } from "@/lib/install";
 import { BG, SURFACE, SURFACE2, TEXT, SUB, LINE, BRASS, DATUM, ONDARK, ONLIGHT } from "@/components/v2/theme";
 import { useSwatch } from "@/components/v2/SwatchProvider";
 
@@ -22,6 +23,8 @@ export default function Cart() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [install, setInstall] = useState<InstallType>("self");
+  const [locId, setLocId] = useState<string>("");
 
   useEffect(() => setMounted(true), []);
   useEffect(() => { const sync = () => setItems(getCart()); sync(); return onCartChange(sync); }, []);
@@ -38,11 +41,16 @@ export default function Cart() {
   // mismatch that tears down the whole page when the cart has items.
   const count = items.reduce((n, i) => n + i.qty, 0);
   const currency = items[0]?.currency ?? "MYR";
-  const subtotal = cartSubtotal(items);
+  const locations = locationsFor(currency);
+  const installFee = INSTALL_FEE[currency] ?? 0;
+  const shop = install === "shop" && locations.length > 0;
+  const location = shop ? locations.find((l) => l.id === locId) : undefined;
+  const subtotal = cartSubtotal(items) + (shop ? installFee : 0);
   const mono = { fontFamily: "var(--v2-mono)" };
 
   const checkout = async () => {
     if (items.length === 0 || busy) return;
+    if (shop && !location) { setErr(true); return; }
     setBusy(true); setErr(false);
     // Fire before the fetch — the Stripe redirect can cancel in-flight pixel
     // requests if we wait for the response.
@@ -56,7 +64,9 @@ export default function Cart() {
       const idempotencyKey = typeof crypto !== "undefined" && crypto.randomUUID ? crypto.randomUUID() : String(Date.now());
       const res = await fetch("/api/checkout", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ currency, idempotencyKey, promo, items: items.map((i) => ({
+        body: JSON.stringify({ currency, idempotencyKey, promo,
+          install: shop && location ? { type: "shop", locationId: location.id } : { type: "self" },
+          items: items.map((i) => ({
           material: i.meta.material, carType: i.meta.carType, layer: i.meta.layer,
           coverage: i.meta.coverage, vehicle: i.meta.vehicle, name: i.name, qty: i.qty,
           colour: i.meta.colour, colourCode: i.meta.colourCode, image: i.meta.image,
@@ -133,14 +143,43 @@ export default function Cart() {
 
             {items.length > 0 && (
               <div className="p-5" style={{ borderTop: `1px solid ${LINE}`, background: SURFACE2 }}>
+                {locations.length > 0 && (
+                  <fieldset className="mb-4">
+                    <legend className="mb-2 text-sm uppercase tracking-[0.2em]" style={{ ...mono, color: SUB }}>Installation</legend>
+                    <div className="grid grid-cols-2 gap-2">
+                      {([["self", "Install myself", "Free"], ["shop", "Shop install", `+${formatPrice(installFee, currency)}`]] as const).map(([v, label, price]) => (
+                        <label key={v} className="cursor-pointer p-3 text-sm" style={{ border: `1px solid ${install === v ? colour.hex : LINE}`, borderRadius: 12, background: SURFACE }}>
+                          <input type="radio" name="install" value={v} checked={install === v} onChange={() => { setInstall(v); setErr(false); }} className="sr-only" />
+                          <span className="block font-semibold">{label}</span>
+                          <span className="block text-xs" style={{ color: SUB }}>{price}</span>
+                        </label>
+                      ))}
+                    </div>
+                    {shop && (
+                      <div className="mt-3 space-y-2">
+                        <p className="text-xs" style={{ color: SUB }}>Choose the shop nearest to you. We&rsquo;ll WhatsApp you to book an appointment once your mats are ready.</p>
+                        {locations.map((l) => (
+                          <label key={l.id} className="block cursor-pointer p-3 text-sm" style={{ border: `1px solid ${locId === l.id ? colour.hex : LINE}`, borderRadius: 12, background: SURFACE }}>
+                            <input type="radio" name="install-location" value={l.id} checked={locId === l.id} onChange={() => { setLocId(l.id); setErr(false); }} className="sr-only" />
+                            <span className="block font-semibold">{l.name}</span>
+                            <span className="block text-xs" style={{ color: SUB }}>{l.address}</span>
+                            <a href={mapsUrl(l)} target="_blank" rel="noopener noreferrer" className="mt-1 inline-block text-xs underline" style={{ color: BRASS }}>View on Google Maps ↗</a>
+                          </label>
+                        ))}
+                      </div>
+                    )}
+                  </fieldset>
+                )}
                 <div className="flex items-center justify-between">
-                  <span className="text-sm uppercase tracking-[0.2em]" style={{ ...mono, color: SUB }}>Subtotal</span>
+                  <span className="text-sm uppercase tracking-[0.2em]" style={{ ...mono, color: SUB }}>{shop ? "Total incl. install" : "Subtotal"}</span>
                   <span className="text-2xl" style={{ fontFamily: "var(--v2-display)" }}>{formatPrice(subtotal, currency)}</span>
                 </div>
                 <button type="button" onClick={checkout} disabled={busy} className="mt-4 w-full rounded-full py-3.5 text-[0.78rem] uppercase tracking-[0.15em] disabled:opacity-50" style={{ ...mono, background: colour.hex, color: colour.dark ? ONDARK : ONLIGHT }}>
                   {busy ? "Securing checkout…" : "Checkout →"}
                 </button>
-                {err && (
+                {err && shop && !location ? (
+                  <p className="mt-3 text-center text-xs" style={{ color: DATUM }}>Please choose an installation shop.</p>
+                ) : err && (
                   <p className="mt-3 text-center text-xs" style={{ color: DATUM }}>
                     Couldn&rsquo;t start checkout — please try again or{" "}
                     <a href={`https://wa.me/${WHATSAPP_NUMBER}`} target="_blank" rel="noopener noreferrer" className="underline" style={{ color: TEXT }}>order on WhatsApp</a>.
