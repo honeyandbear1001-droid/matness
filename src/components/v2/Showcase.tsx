@@ -20,12 +20,17 @@ export default function Showcase() {
         </h2>
         <p className="mt-5 max-w-2xl text-base leading-relaxed sm:text-lg" style={{ color: SUB }}>
           No tools, no adhesive — laser-cut to drop in and pin. Watch the full
-          fitment, front and rear, then keep the step-by-step guide for the day it arrives.
+          fitment, front and rear, on a car and on an MPV, then keep the
+          step-by-step guide for the day it arrives.
         </p>
 
-        {/* main installation film */}
-        <div className="mt-9">
-          <PlayableVideo src="/install.mp4" poster="/install-poster.jpg" label="Installation · front &amp; rear" sizes="(min-width:1024px) 1100px, 100vw" />
+        {/* installation films: car (16:9) + MPV (9:16). On lg the columns are
+         * 1 : 81/256 so both frames come out the same height. */}
+        <div className="mt-9 grid gap-6 lg:grid-cols-[1fr_0.3164fr] lg:items-start">
+          <PlayableVideo src="/install.mp4" poster="/install-poster.jpg" label="Installation · front &amp; rear" sizes="(min-width:1024px) 820px, 100vw" />
+          <div className="mx-auto w-full max-w-[260px] lg:max-w-none">
+            <PlayableVideo src="/install-mpv.mp4" poster="/install-mpv-poster.jpg" label="MPV installation" portrait sizes="260px" />
+          </div>
         </div>
 
         {/* brand film (portrait) + full fitment guide */}
