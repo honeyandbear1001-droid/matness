@@ -81,14 +81,9 @@ export default function V2Footer() {
             </ul>
           </div>
 
-          {/* HQ + hours */}
+          {/* Hours */}
           <div>
-            <h3 className="text-[0.7rem] uppercase tracking-[0.22em]" style={{ ...mono, color: TEXT }}>MATNESS HQ</h3>
-            <address className="mt-4 text-sm not-italic leading-relaxed" style={{ color: SUB }}>
-              {site.company.entity}<br />
-            </address>
-
-            <h3 className="mt-7 text-[0.7rem] uppercase tracking-[0.22em]" style={{ ...mono, color: TEXT }}>Business Hours</h3>
+            <h3 className="text-[0.7rem] uppercase tracking-[0.22em]" style={{ ...mono, color: TEXT }}>Business Hours</h3>
             <ul className="mt-3 space-y-1 text-sm" style={{ color: SUB }}>
               {site.hours.map((h) => (
                 <li key={h.days} className="flex flex-col sm:flex-row sm:justify-between sm:gap-3">
@@ -137,7 +132,7 @@ export default function V2Footer() {
             ))}
           </div>
           <p className="text-[0.7rem]" style={{ ...mono, color: SUB }}>
-            © {new Date().getFullYear()} {site.name} · {site.company.entity}
+            © {new Date().getFullYear()} Designed by {site.name}
           </p>
         </div>
 

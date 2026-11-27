@@ -184,7 +184,7 @@ export default function LeatherMaisonPreview({
 
       {/* FINAL CTA — oxblood money field */}
       <section className="px-6 py-20 text-center sm:px-10 sm:py-28" style={{ background: OXBLOOD }}>
-        <p className={label} style={{ color: BONE }}>Made to Order · No Deposit to Quote</p>
+        <p className={label} style={{ color: BONE }}>Made to Order</p>
         <h2 className={`${displayClass} mx-auto mt-5 max-w-3xl text-[2.6rem] leading-[1.02] sm:text-6xl`} style={{ color: SILK }}>
           Give the floor the same standard as the drive.
         </h2>

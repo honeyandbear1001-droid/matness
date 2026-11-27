@@ -14,7 +14,7 @@
  * ------------------------------------------------------------------------- */
 export const WHATSAPP_NUMBER =
   process.env.NEXT_PUBLIC_WHATSAPP_NUMBER?.replace(/[^0-9]/g, "") ||
-  "60174228099"; // MATNESS WhatsApp — +60 17-422 8099 (from official catalogue)
+  "60123193459"; // MATNESS WhatsApp — +60 12-319 3459 (client, 27 Nov 2026)
 
 /** Default message pre-filled when a visitor opens WhatsApp. */
 export const WHATSAPP_DEFAULT_MESSAGE =
@@ -39,8 +39,8 @@ export const site = {
     "Hand-crafted, custom-fit dual-layer leather car mats engineered for the world's finest automobiles. Laser-measured to your vehicle, hand-stitched to order. Delivered worldwide.",
   regions: ["Malaysia"],
   /* Real contact details from the official MATNESS catalogue. */
-  email: "info@matnessmy.com",
-  phoneDisplay: "+60 17-422 8099",
+  email: "info@matness.com",
+  phoneDisplay: "+60 12-319 3459",
   socials: {
     instagram: { handle: "@matness_carmat", url: "https://instagram.com/matness_carmat" },
     facebook: { handle: "MATnesS.carmat", url: "https://facebook.com/MATnesS.carmat" },

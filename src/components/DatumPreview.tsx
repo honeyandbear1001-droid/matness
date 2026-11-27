@@ -301,7 +301,7 @@ export default function DatumPreview({
       <section className="mx-auto max-w-6xl px-5 pb-20 sm:px-10">
         <div className="relative overflow-hidden p-8 sm:p-14" style={{ border: `1px solid ${INK}`, background: INK, color: VELLUM }}>
           <span className="absolute right-4 top-4" style={{ width: 16, height: 16, borderRight: `1px solid ${RED}`, borderTop: `1px solid ${RED}` }} />
-          <p className={`${monoClass} text-[0.64rem] uppercase tracking-[0.3em]`} style={{ color: BRASS }}>Fitment Request · No Deposit</p>
+          <p className={`${monoClass} text-[0.64rem] uppercase tracking-[0.3em]`} style={{ color: BRASS }}>Fitment Request</p>
           <h2 className={`${displayClass} mt-4 max-w-2xl text-3xl font-bold leading-[1.0] tracking-tight sm:text-5xl`}>
             Send your car. Get the spec back.
           </h2>
