@@ -10,6 +10,7 @@ import PurchaseConversion from "./PurchaseConversion";
 import OrderReceiptCard from "@/components/OrderReceiptCard";
 import CreateAccountPrompt from "./CreateAccountPrompt";
 import { findAuthUserIdByEmail } from "@/lib/orders";
+import { finaliseOrder } from "@/lib/fulfil";
 
 const display = Instrument_Serif({ subsets: ["latin"], weight: "400", display: "swap" });
 const body = Hanken_Grotesk({ subsets: ["latin"], display: "swap" });
@@ -62,6 +63,17 @@ export default async function ThankYou({
   const lines = session?.line_items?.data ?? [];
   const ref = session?.client_reference_id;
   const buyerEmail = session?.customer_details?.email;
+  // Backup for a missed/failed webhook: finalise the order from here too.
+  // finaliseOrder re-fetches the session from Stripe, requires it to be paid,
+  // and sends each email at most once — so a reload or a guessed URL can't
+  // trigger anything Stripe hasn't confirmed. Never let it break the page.
+  if (paid && session_id) {
+    try {
+      await finaliseOrder(session_id, "thank-you");
+    } catch (e) {
+      console.error("[order] thank-you finalise threw", session_id, e instanceof Error ? e.message : "");
+    }
+  }
   const hasAccount = paid && buyerEmail ? !!(await findAuthUserIdByEmail(buyerEmail)) : false;
 
   const root = {
