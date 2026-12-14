@@ -70,9 +70,15 @@ export async function upsertOrderFromSession(
   promoCode: string | null
 ): Promise<boolean> {
   const sql = db();
-  if (!sql) return false;
+  if (!sql) {
+    console.error("[orders] DATABASE_URL not set — order not recorded", session.id);
+    return false;
+  }
   const email = session.customer_details?.email;
-  if (!email || !session.id) return false;
+  if (!email || !session.id) {
+    console.error("[orders] session has no customer email — order not recorded", session.id);
+    return false;
+  }
 
   try {
     const existing = await sql`select id from public.orders where id = ${session.id} limit 1`;
@@ -165,6 +171,52 @@ export async function markShipped(
     return true;
   } catch {
     return false;
+  }
+}
+
+/** Atomically claim the right to send the confirmation email for an order row.
+ * Returns "claimed" if this caller won, "taken" if someone already did, or
+ * "unavailable" if there is no row / no database (caller falls back to the
+ * Stripe PaymentIntent marker). Protects against the webhook and /thank-you
+ * racing each other and emailing the buyer twice. */
+export async function claimConfirmationEmail(id: string): Promise<"claimed" | "taken" | "unavailable"> {
+  const sql = db();
+  if (!sql) return "unavailable";
+  try {
+    const won = await sql`
+      update public.orders set confirmation_email_at = now()
+      where id = ${id} and confirmation_email_at is null
+      returning id
+    `;
+    if (won.length > 0) return "claimed";
+    const exists = await sql`select id from public.orders where id = ${id} limit 1`;
+    return exists.length > 0 ? "taken" : "unavailable";
+  } catch (e) {
+    console.error("[orders] claimConfirmationEmail failed", id, e instanceof Error ? e.message : "");
+    return "unavailable";
+  }
+}
+
+/** Undo a claim after the send failed, so a retry can try again. */
+export async function releaseConfirmationEmail(id: string): Promise<void> {
+  const sql = db();
+  if (!sql) return;
+  try {
+    await sql`update public.orders set confirmation_email_at = null where id = ${id}`;
+  } catch (e) {
+    console.error("[orders] releaseConfirmationEmail failed", id, e instanceof Error ? e.message : "");
+  }
+}
+
+/** Which of these session ids already have an order row (for /admin). */
+export async function existingOrderIds(ids: string[]): Promise<Set<string>> {
+  const sql = db();
+  if (!sql || ids.length === 0) return new Set();
+  try {
+    const rows = await sql`select id from public.orders where id = any(${ids})`;
+    return new Set((rows as { id: string }[]).map((r) => r.id));
+  } catch {
+    return new Set();
   }
 }
 

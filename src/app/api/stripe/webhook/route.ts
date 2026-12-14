@@ -1,7 +1,5 @@
 import crypto from "crypto";
-import { getCheckoutSession, paymentIntentId, paymentIntentMeta, setPaymentIntentMeta } from "@/lib/stripe";
-import { orderConfirmationEmail, newOrderNotificationEmail, sendEmail } from "@/lib/email";
-import { upsertOrderFromSession, markConfirmationEmailSent } from "@/lib/orders";
+import { finaliseOrder } from "@/lib/fulfil";
 
 export const runtime = "nodejs";
 
@@ -22,10 +20,17 @@ export async function POST(req: Request) {
   const secret = process.env.STRIPE_WEBHOOK_SECRET;
   const raw = await req.text(); // RAW body — required for signature verification
 
-  if (!secret) return new Response("ok (webhook not configured)", { status: 200 });
+  if (!secret) {
+    console.error("[stripe] webhook received but STRIPE_WEBHOOK_SECRET is not set — ignored");
+    return new Response("ok (webhook not configured)", { status: 200 });
+  }
 
   const sig = req.headers.get("stripe-signature") || "";
   if (!verify(raw, sig, secret)) {
+    console.error(
+      "[stripe] webhook signature check failed —",
+      sig ? "STRIPE_WEBHOOK_SECRET probably does not match this endpoint's signing secret" : "no Stripe-Signature header"
+    );
     return new Response("invalid signature", { status: 400 });
   }
 
@@ -38,60 +43,41 @@ export async function POST(req: Request) {
 
   // checkout.session.completed (card/GrabPay) + async_payment_succeeded (FPX clears later)
   if (event.type === "checkout.session.completed" || event.type === "checkout.session.async_payment_succeeded") {
-    const session = event.data?.object ?? {};
-    const ref = (session.client_reference_id as string) || (session.id as string) || "";
-    const paid = session.payment_status === "paid" || session.payment_status === "no_payment_required";
-    if (paid && session.id) {
-      console.log("[stripe] order paid", ref, session.metadata);
-      // Re-fetch the session with line items + PI so the email shows the full
-      // order, and so we can use PI metadata as an idempotency marker (Stripe
-      // retries webhooks and fires two event types for async payments).
-      const full = await getCheckoutSession(String(session.id));
-      if (full) {
-        const promoCode = full.metadata?.promo_code ?? null;
-        await upsertOrderFromSession(full, promoCode);
-      }
-      const email = full?.customer_details?.email;
-      const alreadySent = full ? !!paymentIntentMeta(full).confirmation_email_at : false;
-      if (full && email && !alreadySent) {
-        const { subject, html } = orderConfirmationEmail(full);
-        const sent = await sendEmail({ to: email, subject, html });
-        if (sent.ok) {
-          // Internal new-order alert to the store. Best-effort: a failure here
-          // must never block the customer receipt or trigger a webhook retry.
-          const notify = (process.env.ORDER_NOTIFICATION_EMAIL || "")
-            .split(",")
-            .map((s) => s.trim())
-            .filter(Boolean);
-          if (notify.length) {
-            const n = newOrderNotificationEmail(full);
-            await sendEmail({ to: notify, subject: n.subject, html: n.html });
-          }
-          const pi = paymentIntentId(full);
-          if (pi) await setPaymentIntentMeta(pi, { confirmation_email_at: new Date().toISOString() });
-          await markConfirmationEmailSent(String(session.id));
-        } else if (!sent.skipped) {
-          // Transient email failure → 500 so Stripe retries the webhook later.
-          return new Response("email failed, retry", { status: 500 });
-        }
-      }
+    const sessionId = String(event.data?.object?.id ?? "");
+    console.log("[stripe] webhook", event.type, event.id, sessionId);
+    // finaliseOrder re-fetches the session and checks payment status itself;
+    // an unpaid FPX "completed" event is logged and skipped there.
+    const r = await finaliseOrder(sessionId, "webhook");
+    if (r.transient) {
+      // Something worth retrying failed (DB, Resend, Stripe hiccup) → Stripe retries.
+      return new Response("temporary failure, retry", { status: 500 });
     }
+  } else {
+    console.log("[stripe] webhook ignored event type", event.type, event.id);
   }
 
   return new Response("ok", { status: 200 });
 }
 
 /* Verify the Stripe-Signature header (t=timestamp,v1=hmac) without the SDK. */
+// Stripe may send several v1 signatures (e.g. while a secret is being rolled);
+// accept the event if ANY of them matches.
 function verify(payload: string, header: string, secret: string): boolean {
-  const parts = Object.fromEntries(header.split(",").map((kv) => kv.split("=") as [string, string]));
-  const t = parts.t;
-  const v1 = parts.v1;
-  if (!t || !v1) return false;
-  if (Math.abs(Date.now() / 1000 - Number(t)) > 300) return false; // 5-min replay window
-  const expected = crypto.createHmac("sha256", secret).update(`${t}.${payload}`).digest("hex");
-  try {
-    return crypto.timingSafeEqual(Buffer.from(expected), Buffer.from(v1));
-  } catch {
-    return false;
+  let t = "";
+  const v1s: string[] = [];
+  for (const kv of header.split(",")) {
+    const i = kv.indexOf("=");
+    if (i < 0) continue;
+    const k = kv.slice(0, i).trim();
+    const v = kv.slice(i + 1).trim();
+    if (k === "t") t = v;
+    else if (k === "v1") v1s.push(v);
   }
+  if (!t || v1s.length === 0) return false;
+  if (Math.abs(Date.now() / 1000 - Number(t)) > 300) return false; // 5-min replay window
+  const expected = Buffer.from(crypto.createHmac("sha256", secret).update(`${t}.${payload}`).digest("hex"));
+  return v1s.some((v1) => {
+    const got = Buffer.from(v1);
+    return got.length === expected.length && crypto.timingSafeEqual(expected, got);
+  });
 }
