@@ -59,6 +59,19 @@ function storeRecipients(): string[] {
     .filter(Boolean);
 }
 
+/* The webhook and the buyer's redirect to /thank-you usually land within a
+ * second of each other. The one that lost the customer-email claim gives the
+ * winner a few seconds to send the shop alert and mark it on Stripe, so the
+ * shop does not get the same alert twice. If no marker appears, it sends. */
+async function storeAlertSentElsewhere(sessionId: string): Promise<boolean> {
+  for (let i = 0; i < 3; i++) {
+    await new Promise((r) => setTimeout(r, 1500));
+    const again = await getCheckoutSessionResult(sessionId);
+    if (again.ok && paymentIntentMeta(again.data).store_notified_at) return true;
+  }
+  return false;
+}
+
 export async function finaliseOrder(sessionId: string, source: FinaliseSource): Promise<FinaliseResult> {
   const result: FinaliseResult = {
     sessionId,
@@ -121,6 +134,10 @@ export async function finaliseOrder(sessionId: string, source: FinaliseSource): 
   const meta = paymentIntentMeta(session);
   const pi = paymentIntentId(session);
 
+  // Set when another request (webhook vs thank-you page) is handling this same
+  // order right now; that request also sends the shop alert, so we wait for it.
+  let raced = false;
+
   // 4. Customer confirmation — at most once.
   const customer = session.customer_details?.email;
   if (!customer) {
@@ -131,6 +148,7 @@ export async function finaliseOrder(sessionId: string, source: FinaliseSource): 
   } else {
     const claim = await claimConfirmationEmail(session.id);
     if (claim === "taken") {
+      raced = true;
       result.customerEmail = "already-sent";
       log("customer email already sent or being sent (order-row marker)");
     } else if (!pi && claim === "unavailable") {
@@ -177,6 +195,9 @@ export async function finaliseOrder(sessionId: string, source: FinaliseSource): 
     } else {
       log("shop alert skipped: no PaymentIntent to mark it sent");
     }
+  } else if (raced && (await storeAlertSentElsewhere(sessionId))) {
+    result.storeEmail = "already-sent";
+    log("shop alert already sent by the other request handling this order");
   } else {
     const n = newOrderNotificationEmail(session);
     const sent = await sendEmail({ to: shop, subject: n.subject, html: n.html });
