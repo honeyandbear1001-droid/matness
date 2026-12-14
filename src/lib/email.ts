@@ -27,7 +27,7 @@ export async function sendEmail(opts: {
   const key = process.env.RESEND_API_KEY;
   const to = Array.isArray(opts.to) ? opts.to : [opts.to];
   if (!key) {
-    console.log("[email] RESEND_API_KEY not set — skipped:", opts.subject, "→", to.join(", "));
+    console.log("[email] RESEND_API_KEY not set — skipped:", opts.subject, `(${to.length} recipient(s))`);
     return { ok: false, skipped: true };
   }
   const payload: Record<string, unknown> = {
@@ -45,7 +45,8 @@ export async function sendEmail(opts: {
     });
     if (!res.ok) {
       const err = await res.text().catch(() => "");
-      console.error("[email] send failed", res.status, err);
+      // Resend's error text says e.g. "domain is not verified"; keep it short.
+      console.error("[email] send failed", res.status, err.slice(0, 300), "| subject:", opts.subject);
       return { ok: false, error: `Resend ${res.status}` };
     }
     return { ok: true };
