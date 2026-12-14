@@ -80,8 +80,15 @@ export async function POST(req: Request) {
       { material: it.material, carType: it.carType, layer: it.layer, coverage: it.coverage },
       currency
     );
-    return { ...it, qty: Math.max(1, it.qty ?? 1), unitAmount: total };
+    const q = Number(it.qty ?? 1);
+    const qty = Number.isInteger(q) && q >= 1 && q <= 50 ? q : 0;
+    return { ...it, qty, unitAmount: total };
   });
+  // Reject anything the price table can't price (unknown material/car type/
+  // layer/coverage would otherwise come out as RM0) or a silly quantity.
+  if (priced.some((i) => !(i.unitAmount > 0) || i.qty === 0 || !["front_rear", "boot", "all"].includes(String(i.coverage)))) {
+    return NextResponse.json({ error: "Invalid item in order" }, { status: 400 });
+  }
   // Shop installation: fee + location resolved server-side from the allowlist.
   let installLoc: ReturnType<typeof locationsFor>[number] | undefined;
   if (body.install?.type === "shop") {
