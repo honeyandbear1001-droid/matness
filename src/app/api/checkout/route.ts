@@ -67,6 +67,9 @@ export async function POST(req: Request) {
   }
 
   const currency: CurrencyCode = body.currency ?? "MYR";
+  if (!["MYR", "SGD", "USD"].includes(String(currency))) {
+    return NextResponse.json({ error: "Unsupported currency" }, { status: 400 });
+  }
   const items = (body.items ?? []).filter((i) => i && i.material && i.coverage);
   if (items.length === 0) {
     return NextResponse.json({ error: "Empty order" }, { status: 400 });
@@ -75,14 +78,25 @@ export async function POST(req: Request) {
   // Authoritative server-side pricing — recompute, never trust the client.
   const tiers = await fetchTiers();
   const priced = items.map((it) => {
-    const { total } = priceForSelection(
+    const { total, frontRear } = priceForSelection(
       tiers,
       { material: it.material, carType: it.carType, layer: it.layer, coverage: it.coverage },
       currency
     );
     const q = Number(it.qty ?? 1);
     const qty = Number.isInteger(q) && q >= 1 && q <= 50 ? q : 0;
-    return { ...it, qty, unitAmount: total };
+    // Every option must be one the shop actually sells. Without this, an
+    // unknown material with coverage "all" was priced as the boot mat alone.
+    // (Boot-only items are priced from the boot tier alone, so only the mat
+    // options that affect the price are checked for them.)
+    const known =
+      ["front_rear", "boot", "all"].includes(String(it.coverage)) &&
+      (it.layer == null || ["dual", "single"].includes(String(it.layer))) &&
+      (it.coverage === "boot" ||
+        (["nappa", "luxe"].includes(String(it.material)) &&
+          ["sedan", "suv", "mpv"].includes(String(it.carType)) &&
+          frontRear > 0));
+    return { ...it, qty, unitAmount: known ? total : 0 };
   });
   // Reject anything the price table can't price (unknown material/car type/
   // layer/coverage would otherwise come out as RM0) or a silly quantity.
@@ -155,8 +169,8 @@ export async function POST(req: Request) {
       const grade = it.material === "nappa" ? "Nappa" : "Luxe";
       const name = it.colour
         ? `${grade} Leather Mats — ${it.colour}`
-        : it.name || `${grade} Leather Mats`;
-      const cov = it.coverageLabel || COVERAGE_LABEL[it.coverage];
+        : `${grade} Leather Mats`;
+      const cov = COVERAGE_LABEL[it.coverage]; // server label, never the client's
       const desc = `${it.vehicle} · ${cov} · Hand-made to order, 5–7 days`;
       params.set(`${p}[quantity]`, String(it.qty));
       params.set(`${p}[price_data][currency]`, currency.toLowerCase());
