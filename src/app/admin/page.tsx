@@ -5,7 +5,7 @@ import Image from "next/image";
 import { Instrument_Serif, Hanken_Grotesk } from "next/font/google";
 import { ADMIN_COOKIE, verifySessionValue } from "@/lib/adminAuth";
 import { listCompletedSessions, shippingDetails, type StripeSession, type StripeAddress } from "@/lib/stripe";
-import { listOrdersForAdmin, ordersConfigured, type OrderRow } from "@/lib/orders";
+import { listOrdersForAdmin, ordersConfigured, existingOrderIds, type OrderRow } from "@/lib/orders";
 import { BG, SURFACE, SURFACE2, TEXT, SUB, BRASS, DATUM, LINE, accentOnDark } from "@/components/v2/theme";
 
 const display = Instrument_Serif({ subsets: ["latin"], weight: "400", display: "swap" });
@@ -37,7 +37,7 @@ function when(unix?: number): string {
   });
 }
 
-type OrderStatus = "to_fulfil" | "shipped" | "pending_payment";
+type OrderStatus = "to_fulfil" | "shipped" | "pending_payment" | "not_recorded";
 
 // One shape the whole page renders, regardless of source (orders table vs
 // a still-clearing Stripe session that hasn't reached the table yet).
@@ -82,13 +82,13 @@ function fromOrderRow(o: OrderRow): AdminOrder {
   };
 }
 
-function fromPendingSession(s: StripeSession): AdminOrder {
+function fromSession(s: StripeSession, status: OrderStatus): AdminOrder {
   const ship = shippingDetails(s);
   return {
     id: s.id,
     ref: s.client_reference_id || s.id,
     created: s.created ?? 0,
-    status: "pending_payment",
+    status,
     amountTotal: s.amount_total,
     currency: s.currency,
     customerName: s.customer_details?.name ?? undefined,
@@ -104,6 +104,7 @@ const STATUS_LABEL: Record<OrderStatus, string> = {
   to_fulfil: "To fulfil",
   shipped: "Shipped",
   pending_payment: "Payment pending",
+  not_recorded: "Paid · not recorded",
 };
 
 type Filter = OrderStatus | "all";
@@ -112,6 +113,7 @@ const FILTERS: { key: Filter; label: string }[] = [
   { key: "to_fulfil", label: "To fulfil" },
   { key: "shipped", label: "Shipped" },
   { key: "pending_payment", label: "Pending" },
+  { key: "not_recorded", label: "Not recorded" },
 ];
 
 export default async function AdminOrders({
@@ -124,6 +126,10 @@ export default async function AdminOrders({
     ref?: string;
     noemail?: string;
     filter?: string;
+    synced?: string;
+    emailed?: string;
+    failed?: string;
+    recorded?: string;
   }>;
 }) {
   const jar = await cookies();
@@ -136,16 +142,22 @@ export default async function AdminOrders({
   const stripeBase = `https://dashboard.stripe.com${stripeTest ? "/test" : ""}`;
 
   const dbRows = await listOrdersForAdmin(100);
-  const pendingSessions = stripeConfigured
-    ? (await listCompletedSessions(100)).filter((s) => s.payment_status === "unpaid")
-    : [];
+  const sessions = stripeConfigured ? await listCompletedSessions(100) : [];
+  const pendingSessions = sessions.filter((s) => s.payment_status === "unpaid");
+  // Paid in Stripe but no order row (e.g. the webhook never arrived). Only
+  // computed when the database is reachable, so a DB outage doesn't flag all.
+  const paidSessions = sessions.filter((s) => s.payment_status === "paid" || s.payment_status === "no_payment_required");
+  const dbIds = new Set(dbRows.map((o) => o.id));
+  const known = ordersConfigured() ? await existingOrderIds(paidSessions.map((s) => s.id)) : null;
+  const unrecorded = known ? paidSessions.filter((s) => !dbIds.has(s.id) && !known.has(s.id)) : [];
 
   const orders: AdminOrder[] = [
     ...dbRows.map(fromOrderRow),
-    ...pendingSessions.map(fromPendingSession),
+    ...pendingSessions.map((s) => fromSession(s, "pending_payment")),
+    ...unrecorded.map((s) => fromSession(s, "not_recorded")),
   ].sort((a, b) => b.created - a.created);
 
-  const counts = { to_fulfil: 0, shipped: 0, pending_payment: 0 };
+  const counts = { to_fulfil: 0, shipped: 0, pending_payment: 0, not_recorded: 0 };
   orders.forEach((o) => counts[o.status]++);
 
   // Revenue = sum of cleared (non-pending) orders, grouped by currency so a mix
@@ -162,7 +174,7 @@ export default async function AdminOrders({
       .map(([cur, cents]) => money(cents, cur))
       .join("  ·  ") || money(0, "myr");
 
-  const activeFilter: Filter = (["to_fulfil", "shipped", "pending_payment"] as string[]).includes(flash.filter ?? "")
+  const activeFilter: Filter = (["to_fulfil", "shipped", "pending_payment", "not_recorded"] as string[]).includes(flash.filter ?? "")
     ? (flash.filter as Filter)
     : "all";
   const shown = activeFilter === "all" ? orders : orders.filter((o) => o.status === activeFilter);
@@ -224,6 +236,26 @@ export default async function AdminOrders({
             ✓ {flash.shipped} marked as shipped{flash.noemail ? " (no customer email on file — nothing sent)" : " — the customer has been emailed"}.
           </p>
         )}
+        {flash.synced && (
+          <p className="mt-6 rounded-xl px-4 py-3 text-sm" style={{ border: `1px solid ${flash.failed && flash.failed !== "0" ? DATUM : BRASS}`, color: flash.failed && flash.failed !== "0" ? DATUM : accentOnDark }}>
+            Synced {flash.synced} paid Stripe order(s): {flash.recorded ?? 0} recorded or already present, {flash.emailed ?? 0} had
+            missing emails sent, {flash.failed ?? 0} had a problem
+            {flash.failed && flash.failed !== "0" ? " — see the Vercel logs (lines starting [order]) and try again." : "."}
+          </p>
+        )}
+        <form method="POST" action="/api/admin/sync-orders" className="mt-5 flex flex-wrap items-center gap-2">
+          <input type="hidden" name="days" value="30" />
+          <button
+            type="submit"
+            className="rounded-full px-4 py-2 text-[0.62rem] uppercase tracking-[0.16em]"
+            style={{ border: `1px solid ${counts.not_recorded > 0 ? DATUM : LINE}`, color: counts.not_recorded > 0 ? DATUM : SUB }}
+          >
+            Sync paid orders from Stripe (last 30 days)
+          </button>
+          <span className="text-xs" style={{ color: SUB }}>
+            Records any paid order missing here and sends any confirmation / shop email not yet sent. Safe to press twice.
+          </span>
+        </form>
         {flash.confirmed && (
           <p className="mt-6 rounded-xl px-4 py-3 text-sm" style={{ border: `1px solid ${BRASS}`, color: accentOnDark }}>
             ✓ Confirmation email re-sent for {flash.confirmed}.
@@ -247,7 +279,7 @@ export default async function AdminOrders({
           <p style={{ ...label, color: BRASS }}>Revenue · cleared orders</p>
           <p className="mt-1 text-3xl" style={{ ...serif, color: accentOnDark }}>{revenueLabel}</p>
         </div>
-        <div className="mt-3 grid grid-cols-3 gap-3">
+        <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
           {(Object.keys(counts) as OrderStatus[]).map((k) => (
             <div key={k} className="rounded-2xl p-4" style={{ background: SURFACE, border: `1px solid ${LINE}` }}>
               <p style={label}>{STATUS_LABEL[k]}</p>
@@ -306,6 +338,8 @@ export default async function AdminOrders({
                   ? { border: BRASS, color: accentOnDark }
                   : st === "pending_payment"
                     ? { border: LINE, color: SUB }
+                    : st === "not_recorded"
+                      ? { border: DATUM, color: DATUM }
                     : { border: DATUM, color: DATUM };
               return (
                 <section key={o.id} className="overflow-hidden rounded-2xl" style={{ background: SURFACE, border: `1px solid ${LINE}` }}>
@@ -393,6 +427,14 @@ export default async function AdminOrders({
                               </a>
                             </>
                           ) : null}
+                        </p>
+                        <ResendButton sessionId={o.id} sub={SUB} line={LINE} />
+                      </div>
+                    ) : st === "not_recorded" ? (
+                      <div className="flex flex-wrap items-center justify-between gap-3">
+                        <p className="text-xs leading-relaxed" style={{ color: DATUM }}>
+                          Paid in Stripe but not in the orders database, so emails may not have gone out. Press
+                          &ldquo;Sync paid orders from Stripe&rdquo; above to record it and send anything missing.
                         </p>
                         <ResendButton sessionId={o.id} sub={SUB} line={LINE} />
                       </div>
